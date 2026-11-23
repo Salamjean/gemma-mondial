@@ -69,12 +69,20 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <span class="badge bg-primary"><i class="fa-solid fa-building-flag me-1"></i>Admin DMHP</span>
+                                        @if ($item->is_dmhp)
+                                            <span class="badge bg-primary"><i class="fa-solid fa-building-flag me-1"></i>Admin DMHP</span>
+                                        @else
+                                            <span class="badge bg-info"><i class="fa fa-hospital me-1"></i>Admin hors DMHP</span>
+                                        @endif
                                     </td>
                                     <td class="text-center">
-                                        <span class="badge {{ $item->supervised_hospitals_count ? 'bg-info-subtle text-info' : 'bg-warning-subtle text-warning' }} fw-semibold" title="Hôpitaux supervisés">
-                                            <i class="fa fa-hospital me-1"></i>{{ $item->supervised_hospitals_count }}
-                                        </span>
+                                        @if ($item->is_dmhp)
+                                            <span class="text-muted" title="Non concerné (administrateur DMHP)">—</span>
+                                        @else
+                                            <span class="badge {{ $item->supervised_hospitals_count ? 'bg-info-subtle text-info' : 'bg-warning-subtle text-warning' }} fw-semibold" title="Hôpitaux supervisés">
+                                                <i class="fa fa-hospital me-1"></i>{{ $item->supervised_hospitals_count }}
+                                            </span>
+                                        @endif
                                     </td>
                                     <td><span class="text-dark fw-medium">{{ $item->fonction ?: 'Non précisé' }}</span></td>
                                     <td><span class="text-muted"><i class="fa fa-phone me-1"></i>{{ $item->contact ?: '-' }}</span></td>

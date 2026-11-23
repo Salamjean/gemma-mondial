@@ -55,6 +55,15 @@ class UcpFmAdminController extends Controller
         return Hospital::where('is_ucp_fm', 0)->where('delete', 0)->orderBy('label')->get();
     }
 
+    /**
+     * Hôpitaux à enregistrer : aucun pour un administrateur DMHP,
+     * la sélection du formulaire pour un administrateur hors DMHP.
+     */
+    private function hospitalsFromRequest(Request $request): array
+    {
+        return $request->boolean('is_dmhp') ? [] : array_map('intval', (array) $request->input('hospitals', []));
+    }
+
     public function add()
     {
         $title = "Ajouter un administrateur UCP-FM";
@@ -82,9 +91,10 @@ class UcpFmAdminController extends Controller
                 'fonction' => $request->fonction,
                 'contact' => $request->contact ?? '',
                 'address' => $request->address,
+                'is_dmhp' => $request->boolean('is_dmhp'),
                 'status' => '0', // Actif
             ]);
-            $admin->hospitals()->sync($request->input('hospitals', []));
+            $admin->hospitals()->sync($this->hospitalsFromRequest($request));
         } catch (\Throwable $e) {
             if (isset($admin)) {
                 Admin::withTrashed()->whereKey($admin->id)->forceDelete();
@@ -97,7 +107,7 @@ class UcpFmAdminController extends Controller
             'CREATION_COMPTE',
             'UCP-FM',
             "Création d'un administrateur UCP-FM : {$user->name} {$user->prenom}",
-            ['user_id' => $user->id, 'email' => $user->email, 'role' => self::ROLE, 'hopitaux' => $request->input('hospitals', [])]
+            ['user_id' => $user->id, 'email' => $user->email, 'role' => self::ROLE, 'dmhp' => $request->boolean('is_dmhp'), 'hopitaux' => $this->hospitalsFromRequest($request)]
         );
 
         return redirect()->route('super.ucpfm.index')->with('success', 'Administrateur UCP-FM créé avec succès.');
@@ -129,14 +139,15 @@ class UcpFmAdminController extends Controller
         $admin->fonction = $request->fonction;
         $admin->contact = $request->contact ?? '';
         $admin->address = $request->address;
+        $admin->is_dmhp = $request->boolean('is_dmhp');
         $admin->save();
-        $admin->hospitals()->sync($request->input('hospitals', []));
+        $admin->hospitals()->sync($this->hospitalsFromRequest($request));
 
         AuditLogService::log(
             'MODIFICATION_COMPTE',
             'UCP-FM',
             "Mise à jour de l'administrateur UCP-FM : {$user->name} {$user->prenom}",
-            ['admin_id' => $admin->id, 'hopitaux' => $request->input('hospitals', [])]
+            ['admin_id' => $admin->id, 'dmhp' => $request->boolean('is_dmhp'), 'hopitaux' => $this->hospitalsFromRequest($request)]
         );
 
         return redirect()->route('super.ucpfm.index')->with('success', 'Administrateur UCP-FM mis à jour avec succès.');
@@ -187,7 +198,9 @@ class UcpFmAdminController extends Controller
             'fonction' => 'nullable|string|max:150',
             'address' => 'nullable|string|max:255',
             'password' => ($userId ? 'nullable' : 'required') . '|min:6|confirmed',
-            'hospitals' => 'required|array|min:1',
+            'is_dmhp' => 'required|in:0,1',
+            // Hôpitaux supervisés : obligatoires uniquement pour un administrateur hors DMHP
+            'hospitals' => 'required_if:is_dmhp,0|array',
             // Uniquement des hôpitaux hors DMHP et non supprimés
             'hospitals.*' => [
                 'integer',
@@ -202,8 +215,8 @@ class UcpFmAdminController extends Controller
             'email.unique' => 'Cette adresse email est déjà utilisée par un autre compte.',
             'password.confirmed' => 'La confirmation du mot de passe ne correspond pas.',
             'password.min' => 'Le mot de passe doit contenir au moins 6 caractères.',
-            'hospitals.required' => 'Choisissez au moins un hôpital que cet administrateur pourra superviser.',
-            'hospitals.min' => 'Choisissez au moins un hôpital que cet administrateur pourra superviser.',
+            'is_dmhp.required' => "Indiquez si l'administrateur appartient à la DMHP.",
+            'hospitals.required_if' => "Un administrateur hors DMHP doit superviser au moins un hôpital : choisissez-en au moins un.",
             'hospitals.*.exists' => 'Un des hôpitaux choisis n\'est pas disponible (hôpital DMHP ou supprimé).',
         ];
     }

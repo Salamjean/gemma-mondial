@@ -60,6 +60,25 @@
 </div>
 
 @php($selectedHospitals = collect(old('hospitals', $isEdit ? $admin->hospitals->pluck('id')->all() : []))->map(fn ($id) => (int) $id)->all())
+@php($isDmhp = (string) old('is_dmhp', $isEdit ? (int) $admin->is_dmhp : ''))
+
+<h5 class="text-primary border-bottom pb-2 mb-3 mt-4"><i class="fa fa-building-flag me-1"></i> Appartenance <span class="text-danger">*</span></h5>
+<div class="mb-3">
+    <p class="fw-bold mb-2">Cet administrateur appartient-il à la DMHP ?</p>
+    <div class="d-flex flex-wrap gap-4">
+        <div>
+            <input type="radio" id="is_dmhp_oui" name="is_dmhp" value="1" class="with-gap radio-col-primary" {{ $isDmhp === '1' ? 'checked' : '' }}>
+            <label for="is_dmhp_oui">Oui, il est de la DMHP</label>
+        </div>
+        <div>
+            <input type="radio" id="is_dmhp_non" name="is_dmhp" value="0" class="with-gap radio-col-primary" {{ $isDmhp === '0' ? 'checked' : '' }}>
+            <label for="is_dmhp_non">Non, il n'est pas de la DMHP</label>
+        </div>
+    </div>
+    @error('is_dmhp')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+</div>
+
+<div id="adminHospitalsSection" style="{{ $isDmhp === '0' ? '' : 'display: none;' }}">
 <h5 class="text-primary border-bottom pb-2 mb-3 mt-4"><i class="fa fa-hospital me-1"></i> Hôpitaux supervisés <span class="text-danger">*</span></h5>
 <p class="text-muted small mb-2">
     Choisissez les hôpitaux sur lesquels cet administrateur pourra intervenir. Seuls les hôpitaux hors DMHP sont proposés.
@@ -89,6 +108,7 @@
         <div class="alert alert-warning py-2 small mt-2 mb-0">Aucun hôpital hors DMHP n'est disponible pour le moment.</div>
     @endif
 </div>
+</div>
 
 @push('js')
 <script>
@@ -110,6 +130,11 @@
         });
         $select.on('change', refreshCount);
         refreshCount();
+
+        // Hôpitaux supervisés : affichés (et obligatoires) seulement pour un administrateur hors DMHP
+        $('input[name="is_dmhp"]').on('change', function () {
+            $('#adminHospitalsSection').toggle($('input[name="is_dmhp"]:checked').val() === '0');
+        });
     });
 </script>
 @endpush
