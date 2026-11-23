@@ -700,3 +700,20 @@ if (!function_exists('pdf_img')) {
     }
 }
 
+
+/**
+ * Heures de fin du planning (facultatives), une par jour, au même format que hour_start.
+ * Les champs vides deviennent null ; si aucune heure de fin n'est saisie, renvoie null
+ * pour que les valeurs par défaut existantes (fin de journée) s'appliquent.
+ */
+function planningHourEnd($request): ?string
+{
+    $ends = $request->input('time_end');
+    if (!is_array($ends)) {
+        return null;
+    }
+
+    $ends = array_map(fn ($t) => ($t === null || trim((string) $t) === '') ? null : $t, $ends);
+
+    return count(array_filter($ends)) ? json_encode($ends) : null;
+}

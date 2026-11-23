@@ -58,3 +58,58 @@
         <input type="password" name="password_confirmation" class="form-control" placeholder="Répéter le mot de passe" {{ $isEdit ? '' : 'required' }}>
     </div>
 </div>
+
+@php($selectedHospitals = collect(old('hospitals', $isEdit ? $admin->hospitals->pluck('id')->all() : []))->map(fn ($id) => (int) $id)->all())
+<h5 class="text-primary border-bottom pb-2 mb-3 mt-4"><i class="fa fa-hospital me-1"></i> Hôpitaux supervisés <span class="text-danger">*</span></h5>
+<p class="text-muted small mb-2">
+    Choisissez les hôpitaux sur lesquels cet administrateur pourra intervenir. Seuls les hôpitaux hors DMHP sont proposés.
+</p>
+<div class="mb-3">
+    <select name="hospitals[]" id="adminHospitals" class="form-select @error('hospitals') is-invalid @enderror @error('hospitals.*') is-invalid @enderror"
+        multiple data-placeholder="Rechercher et choisir des hôpitaux…" style="width: 100%">
+        @foreach ($hospitals as $hospital)
+            <option value="{{ $hospital->id }}" {{ in_array($hospital->id, $selectedHospitals, true) ? 'selected' : '' }}>
+                {{ $hospital->label }}{{ $hospital->reference ? ' — ' . $hospital->reference : '' }}{{ $hospital->district_sanitaire ? ' (' . $hospital->district_sanitaire . ')' : '' }}
+            </option>
+        @endforeach
+    </select>
+    @error('hospitals')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+    @error('hospitals.*')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+        <button type="button" class="btn btn-sm btn-outline-primary" id="adminHospitalsAll">
+            <i class="fa fa-check-double me-1"></i> Tout sélectionner
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="adminHospitalsNone">
+            <i class="fa fa-times me-1"></i> Tout désélectionner
+        </button>
+        <span class="text-muted small ms-auto"><span id="adminHospitalsCount">0</span> / {{ $hospitals->count() }} hôpital(aux) sélectionné(s)</span>
+    </div>
+    @if ($hospitals->isEmpty())
+        <div class="alert alert-warning py-2 small mt-2 mb-0">Aucun hôpital hors DMHP n'est disponible pour le moment.</div>
+    @endif
+</div>
+
+@push('js')
+<script>
+    $(function () {
+        var $select = $('#adminHospitals');
+        if ($.fn.select2) {
+            $select.select2({ width: '100%', placeholder: $select.data('placeholder'), closeOnSelect: false });
+        }
+        function refreshCount() {
+            $('#adminHospitalsCount').text(($select.val() || []).length);
+        }
+        $('#adminHospitalsAll').on('click', function () {
+            $select.find('option').prop('selected', true);
+            $select.trigger('change');
+        });
+        $('#adminHospitalsNone').on('click', function () {
+            $select.find('option').prop('selected', false);
+            $select.trigger('change');
+        });
+        $select.on('change', refreshCount);
+        refreshCount();
+    });
+</script>
+@endpush

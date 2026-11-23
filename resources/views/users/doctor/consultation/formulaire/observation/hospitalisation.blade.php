@@ -209,10 +209,10 @@
 
                     </div>
                     <div class="row">
-                        @if(!empty($patient->habitualResidence->name))
+                        @if(!empty($patient->habitualResidence?->name))
                         <div class="col-md-4">
                             <label class="form-label">Résidence habituelle :</label>
-                            <input class="form-control" type="text"  id="residence_habituelle" placeholder="Résidence habituelle" name="residence_habituelle" value="{{ $patient->habitualResidence->name }}" readonly>
+                            <input class="form-control" type="text"  id="residence_habituelle" placeholder="Résidence habituelle" name="residence_habituelle" value="{{ $patient->habitualResidence?->name }}" readonly>
                         </div>
                         @endif
                         <div class="col-md-4">

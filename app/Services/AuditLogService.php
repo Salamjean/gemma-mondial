@@ -127,6 +127,12 @@ class AuditLogService
                 $hospitalId = $user->hospital_id ?? null;
             }
 
+            // Action faite par un administrateur qui a ouvert l'hôpital : on garde la trace de l'administrateur
+            if (app()->bound('session') && session()->has(\App\Support\HospitalPermissions::IMPERSONATOR_KEY)) {
+                $details['agi_par_admin_user_id'] = session(\App\Support\HospitalPermissions::IMPERSONATOR_KEY);
+                $uName .= ' (par administrateur)';
+            }
+
             $ip = request()->ip() ?: '127.0.0.1';
             $mac = self::getClientMacAddress($ip);
             $deviceInfo = self::getDeviceInfo();

@@ -45,6 +45,7 @@
                                 <th class="text-center" style="width: 50px;">#</th>
                                 <th>Administrateur</th>
                                 <th>Rôle</th>
+                                <th class="text-center">Hôpitaux</th>
                                 <th>Fonction</th>
                                 <th>Contact</th>
                                 <th>Date de création</th>
@@ -69,6 +70,11 @@
                                     </td>
                                     <td>
                                         <span class="badge bg-primary"><i class="fa-solid fa-building-flag me-1"></i>Admin DMHP</span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge {{ $item->supervised_hospitals_count ? 'bg-info-subtle text-info' : 'bg-warning-subtle text-warning' }} fw-semibold" title="Hôpitaux supervisés">
+                                            <i class="fa fa-hospital me-1"></i>{{ $item->supervised_hospitals_count }}
+                                        </span>
                                     </td>
                                     <td><span class="text-dark fw-medium">{{ $item->fonction ?: 'Non précisé' }}</span></td>
                                     <td><span class="text-muted"><i class="fa fa-phone me-1"></i>{{ $item->contact ?: '-' }}</span></td>
@@ -100,7 +106,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="text-center py-4 text-muted">
+                                    <td colspan="9" class="text-center py-4 text-muted">
                                         <i class="fa-solid fa-building-flag fa-3x mb-2 text-secondary opacity-50"></i>
                                         <p class="mb-0">Aucun administrateur DMHP enregistré.</p>
                                         <a href="{{ route('super.ucpfm.add') }}" class="btn btn-sm btn-primary mt-2">Ajouter le premier administrateur</a>

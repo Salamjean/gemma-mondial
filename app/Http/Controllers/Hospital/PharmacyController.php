@@ -75,6 +75,7 @@ class PharmacyController extends Controller
         $planning = new Availability();
         $planning->user_id = $user->id;
         $planning->hour_start = json_encode($request->time);
+        $planning->hour_end = planningHourEnd($request);
         $planning->days = json_encode($request->day);
         $planning->save();
 
@@ -111,6 +112,7 @@ class PharmacyController extends Controller
         $planning->days = json_encode($request->day);
 
         $planning->hour_start = json_encode($request->time);
+        $planning->hour_end = planningHourEnd($request);
 
         $planning->save();
 

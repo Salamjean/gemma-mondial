@@ -85,5 +85,7 @@ class Kernel extends HttpKernel
         'isMaternite' => \App\Http\Middleware\MaterniteMiddleware::class,
         'isPharmacist' => \App\Http\Middleware\PharmacistMiddleware::class,
         'isMinistere' => \App\Http\Middleware\RedirectIfNotMinistereMiddleware::class,
+        'isAdmin' => \App\Http\Middleware\RedirectIfNotAdminMiddleware::class,
+        'hospitalPermission' => \App\Http\Middleware\HospitalPermissionMiddleware::class,
     ];
 }

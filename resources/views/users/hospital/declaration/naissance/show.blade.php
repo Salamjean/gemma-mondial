@@ -74,7 +74,7 @@
                                             <h5 class="declaration-header-description">
                                                     <div class="declaration-header-title">Residence habituelle :</div>
                                                     <h5 class="declaration-header-description">
-                                                        {{ $declaration->patient->habitualResidence->name }}
+                                                        {{ $declaration->patient->habitualResidence?->name }}
                                                     </h5>
 
                                             </h5>

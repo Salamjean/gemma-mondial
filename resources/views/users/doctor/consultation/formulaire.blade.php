@@ -23,3 +23,7 @@
     @endif
 
 @endsection
+
+@push('js')
+    @include('partials.submit-loading')
+@endpush

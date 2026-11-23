@@ -86,6 +86,8 @@
                             <img src="{{ asset('assets/uploads/cashier.png') }}" class="rounded-0 me-10"
                                 alt="User Image">
                         @endif
+                    @elseif(Illuminate\Support\Facades\Auth::user()->role_as == 'admin')
+                        <img src="{{ asset('assets/uploads/root.png') }}" class="rounded-0 me-10" alt="User Image">
                     @elseif(Illuminate\Support\Facades\Auth::user()->role_as == 'ministere')
                         @if (optional(Illuminate\Support\Facades\Auth::user()->ministere)->img_url != null)
                             <img src="{{ asset('assets/uploads/ministere/' . optional(Illuminate\Support\Facades\Auth::user()->ministere)->img_url) }}"
@@ -145,6 +147,9 @@
                         @elseif(Illuminate\Support\Facades\Auth::user()->role_as == 'ministere')
                             <a class="dropdown-item" href="{{ route('ministere.profile') }}"><i class="ti-user"></i>
                                 Mon Profil</a>
+                        @elseif(Illuminate\Support\Facades\Auth::user()->role_as == 'admin')
+                            <a class="dropdown-item" href="{{ route('admin.profile') }}"><i class="ti-user"></i>
+                                Mon Profil</a>
                         @endif
                         <div class="dropdown-divider"></div>
                         <a class="dropdown-item" href="{{ route('logout') }}"
@@ -172,6 +177,10 @@
                     </li>
                     @if (auth()->user()->role_as == 'super')
                         @include('partials.inc._super')
+                    @endif
+
+                    @if (auth()->user()->role_as == 'admin')
+                        @include('partials.inc._admin')
                     @endif
 
                     @if (auth()->user()->role_as == 'hospital')

@@ -49,7 +49,7 @@
                                         <td>{{ $age }} ans</td>
                                         <td>{{ $patient->country }}</td>
                                         <td>{{ $patient->numero_identite }}</td>
-                                        <td>{{ $patient->currentResidence->name }}</td>
+                                        <td>{{ $patient->currentResidence?->name }}</td>
                                         <td class="text-center">
                                             <a href="{{ route('hospital.patient.detail', $patient->id) }}"
                                                 class="btn btn-sm btn-info" data-bs-toggle="tooltip" data-bs-placement="bottom"

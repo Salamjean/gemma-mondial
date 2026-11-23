@@ -33,6 +33,10 @@ class DashboardController extends Controller
             return redirect()->route('ministere.dashboard');
         }
 
+        if ($this->userAuth()['user']['role_as'] == 'admin') {
+            return redirect()->route('admin.dashboard');
+        }
+
         if ($this->userAuth()['user']['role_as'] == 'super') {
 
             $dashboard = new DashboardSuperRepository();

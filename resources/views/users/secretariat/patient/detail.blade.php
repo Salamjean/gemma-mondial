@@ -233,7 +233,7 @@
                         <div class="detail-value">{{ $patient->numero_identite ?? 'N/A' }}</div>
                     </div>
                     <div class="detail-field">
-                        <div class="detail-label">N° CMU (Sécurité Sociale)</div>
+                        <div class="detail-label">N° Matricule / CMU (Sécurité Sociale)</div>
                         <div class="detail-value text-primary">{{ $patient->num_cmu ?? 'Non renseigné' }}</div>
                     </div>
                 </div>

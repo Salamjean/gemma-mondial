@@ -9,7 +9,9 @@
             </div>
         </div>
 
-        <form id="justificationForm">
+        {{-- novalidate : la vérification est faite par le script d'envoi. Sans cela, les champs
+             « required » de la section d'orientation masquée bloquaient l'envoi sans message. --}}
+        <form id="justificationForm" novalidate>
             @csrf
             <h3 class="text-dark"><b>Informations requises</b></h3>
             <div class="box">

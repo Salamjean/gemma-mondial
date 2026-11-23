@@ -43,17 +43,7 @@
                     @endforeach
                 </select>
 
-                    <input type="text" class="medication-input form-control input-qteO" name="medicamentPosologie[]" placeholder="Dose">
-
                 <input type="number" class="medication-input form-control input-qteO" name="medicamentQte[]" placeholder="Qte" min="1" required>
-                <select class="medication-input form-select input-qteO" id="voie_admission" name="routeAdministration[]">
-                    <option value="" disabled selected>Voie</option>
-                    <option value="IVD">IVD</option>
-                    <option value="IVL">IVL</option>
-                    <option value="SC">SC</option>
-                    <option value="IM">IM</option>
-                    <option value="ID">ID</option>
-                </select>
                 <input type="text" class="medication-input form-control input-qteO" name="duration[]" placeholder="Durée">
                 <input type="text" class=" form-control input-qteO" name="healthDieteticAdvice[]" placeholder="Conseil hygiéno-diététique">
 

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Super;
 
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
+use App\Models\Hospital;
 use App\Models\User;
+use Illuminate\Validation\Rule;
 use App\Services\AuditLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -23,7 +25,7 @@ class UcpFmAdminController extends Controller
 
     public function index(Request $request)
     {
-        $query = $this->baseQuery();
+        $query = $this->baseQuery()->withCount("supervisedHospitals");
 
         if ($request->filled('search')) {
             $search = trim($request->search);
@@ -45,10 +47,19 @@ class UcpFmAdminController extends Controller
         return view('users.super.ucpfm.index', compact('admins', 'title'));
     }
 
+    /**
+     * Hôpitaux qu'un administrateur peut se voir attribuer : hors DMHP et non supprimés.
+     */
+    private function assignableHospitals()
+    {
+        return Hospital::where('is_ucp_fm', 0)->where('delete', 0)->orderBy('label')->get();
+    }
+
     public function add()
     {
         $title = "Ajouter un administrateur UCP-FM";
-        return view('users.super.ucpfm.add', compact('title'));
+        $hospitals = $this->assignableHospitals();
+        return view('users.super.ucpfm.add', compact('title', 'hospitals'));
     }
 
     public function store(Request $request)
@@ -65,7 +76,7 @@ class UcpFmAdminController extends Controller
 
         // Tables MyISAM (pas de transactions) : on supprime l'utilisateur si le profil échoue.
         try {
-            Admin::create([
+            $admin = Admin::create([
                 'user_id' => $user->id,
                 'organisation' => self::ORGANISATION,
                 'fonction' => $request->fonction,
@@ -73,7 +84,11 @@ class UcpFmAdminController extends Controller
                 'address' => $request->address,
                 'status' => '0', // Actif
             ]);
+            $admin->hospitals()->sync($request->input('hospitals', []));
         } catch (\Throwable $e) {
+            if (isset($admin)) {
+                Admin::withTrashed()->whereKey($admin->id)->forceDelete();
+            }
             User::withTrashed()->whereKey($user->id)->forceDelete();
             throw $e;
         }
@@ -82,7 +97,7 @@ class UcpFmAdminController extends Controller
             'CREATION_COMPTE',
             'UCP-FM',
             "Création d'un administrateur UCP-FM : {$user->name} {$user->prenom}",
-            ['user_id' => $user->id, 'email' => $user->email, 'role' => self::ROLE]
+            ['user_id' => $user->id, 'email' => $user->email, 'role' => self::ROLE, 'hopitaux' => $request->input('hospitals', [])]
         );
 
         return redirect()->route('super.ucpfm.index')->with('success', 'Administrateur UCP-FM créé avec succès.');
@@ -90,9 +105,10 @@ class UcpFmAdminController extends Controller
 
     public function edit($id)
     {
-        $admin = $this->baseQuery()->findOrFail($id);
+        $admin = $this->baseQuery()->with('hospitals')->findOrFail($id);
         $title = "Modifier l'administrateur UCP-FM : " . ($admin->user->name ?? '');
-        return view('users.super.ucpfm.edit', compact('admin', 'title'));
+        $hospitals = $this->assignableHospitals();
+        return view('users.super.ucpfm.edit', compact('admin', 'title', 'hospitals'));
     }
 
     public function update(Request $request, $id)
@@ -114,12 +130,13 @@ class UcpFmAdminController extends Controller
         $admin->contact = $request->contact ?? '';
         $admin->address = $request->address;
         $admin->save();
+        $admin->hospitals()->sync($request->input('hospitals', []));
 
         AuditLogService::log(
             'MODIFICATION_COMPTE',
             'UCP-FM',
             "Mise à jour de l'administrateur UCP-FM : {$user->name} {$user->prenom}",
-            ['admin_id' => $admin->id]
+            ['admin_id' => $admin->id, 'hopitaux' => $request->input('hospitals', [])]
         );
 
         return redirect()->route('super.ucpfm.index')->with('success', 'Administrateur UCP-FM mis à jour avec succès.');
@@ -170,6 +187,12 @@ class UcpFmAdminController extends Controller
             'fonction' => 'nullable|string|max:150',
             'address' => 'nullable|string|max:255',
             'password' => ($userId ? 'nullable' : 'required') . '|min:6|confirmed',
+            'hospitals' => 'required|array|min:1',
+            // Uniquement des hôpitaux hors DMHP et non supprimés
+            'hospitals.*' => [
+                'integer',
+                Rule::exists('hospitals', 'id')->where('is_ucp_fm', 0)->where('delete', 0),
+            ],
         ];
     }
 
@@ -179,6 +202,9 @@ class UcpFmAdminController extends Controller
             'email.unique' => 'Cette adresse email est déjà utilisée par un autre compte.',
             'password.confirmed' => 'La confirmation du mot de passe ne correspond pas.',
             'password.min' => 'Le mot de passe doit contenir au moins 6 caractères.',
+            'hospitals.required' => 'Choisissez au moins un hôpital que cet administrateur pourra superviser.',
+            'hospitals.min' => 'Choisissez au moins un hôpital que cet administrateur pourra superviser.',
+            'hospitals.*.exists' => 'Un des hôpitaux choisis n\'est pas disponible (hôpital DMHP ou supprimé).',
         ];
     }
 }

@@ -53,8 +53,8 @@
 						<hr>
 						<div class="row text-center mt-10">
 							<div class="col-md-12"><strong>Residence actuelle</strong>
-								<p>{{ $consultation->patient->currentResidence->name }}
-								<br> {{ $consultation->patient->habitualResidence->name }}</p>
+								<p>{{ $consultation->patient->currentResidence?->name }}
+								<br> {{ $consultation->patient->habitualResidence?->name }}</p>
 							</div>
 						</div>
 						<hr>
@@ -63,7 +63,7 @@
 								<p>{{ $consultation->patient->birth_date }}</p>
 							</div>
 							<div class="col-md-6"><strong>Lieu de naissance</strong>
-								<p>{{ $consultation->patient->birthPlace->name }}</p>
+								<p>{{ $consultation->patient->birthPlace?->name }}</p>
 							</div>
 						</div>
 						<hr>

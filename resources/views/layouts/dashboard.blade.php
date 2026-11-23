@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @include('partials.pwa')
     <meta name="description" content="">
     <meta name="author" content="">
     <link rel="icon" href="{{ asset(iconsLoad()['favicon']) }}?v={{ time() }}">
@@ -109,6 +110,8 @@
             }
         })();
     </script>
+
+    @include('partials.hospital-guard')
 
     <div class="wrapper">
         @if(!request()->has('embed'))
@@ -291,16 +294,6 @@
         @include('partials.infirmier_video_modal')
         @include('partials.infirmier_incoming_call_modal')
     @endif
-
-    <script>
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.getRegistrations().then(function(registrations) {
-                for (let registration of registrations) {
-                    registration.unregister();
-                }
-            });
-        }
-    </script>
 
     <script>
         $(document).ready(function() {

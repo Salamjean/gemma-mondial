@@ -125,7 +125,7 @@
                         </span>
                         @if(!empty($patient->num_cmu))
                         <span class="badge bg-light text-dark border px-3 py-1.5 fs-12 rounded-10">
-                            <i class="fa-solid fa-shield-heart text-primary me-1"></i> CMU: {{ $patient->num_cmu }}
+                            <i class="fa-solid fa-shield-heart text-primary me-1"></i> Matricule / CMU: {{ $patient->num_cmu }}
                         </span>
                         @endif
                     </div>

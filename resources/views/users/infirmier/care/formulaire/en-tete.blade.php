@@ -84,7 +84,7 @@
                                     value="{{ $care->admission->patient->telephone }}" readonly />
                             </div>
                             <div class="col-md-2">
-                                <label class="form-label"><b>N° CMU</b></label>
+                                <label class="form-label"><b>N° Matricule / CMU</b></label>
                                 <input type="text" class="form-control text-primary font-bold"
                                     value="{{ $care->admission->patient->num_cmu ?? 'N/A' }}" readonly />
                             </div>

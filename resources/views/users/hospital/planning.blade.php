@@ -1,105 +1,49 @@
+@php
+    $days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+    $isUpdate = $status == 'update';
+    $checkedDays = $isUpdate ? (json_decode($planning->days ?? '[]', true) ?? []) : [];
+    $startTimes = $isUpdate ? (json_decode($planning->hour_start ?? '[]', true) ?? []) : [];
+    $endTimes = $isUpdate ? (json_decode($planning->hour_end ?? '[]', true) ?? []) : [];
+@endphp
+
 <div class="box-header">
     <h4 class="box-title text-info mb-0 mt-12"><i class="ti-agenda me-15"></i> Jours de disponibilité</h4>
 </div>
 
 <div class="box-body">
-    @if ($status == 'update')
-        <div class="row">
-
-            @foreach (['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as $key => $day)
-                @if (in_array($key, json_decode($planning->days)))
-                    <div class="col-lg-4 d-flex justify-content-between p-2 border">
-                        <div>
-                            <input type="checkbox" id="day{{ $key + 1 }}" name="day[]" value="{{ $key }}"
-                                class="chk-col-info" checked />
-                            <label for="day{{ $key + 1 }}">{{ $day }}</label>
+    <div class="row">
+        @foreach ($days as $key => $day)
+            @php
+                $isChecked = in_array($key, $checkedDays);
+                $start = $isChecked ? ($startTimes[$key] ?? '') : '';
+                $end = $isChecked ? ($endTimes[$key] ?? '') : '';
+            @endphp
+            <div class="col-lg-4 p-2 border planning-day">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div>
+                        <input type="checkbox" id="day{{ $key + 1 }}" name="day[]" value="{{ $key }}"
+                            class="chk-col-info" {{ $isChecked ? 'checked' : '' }} />
+                        <label for="day{{ $key + 1 }}">{{ $day }}</label>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="planning-time">
+                            <label for="time{{ $key + 1 }}" class="planning-time-label">Début</label>
+                            <input type="time" value="{{ $start }}" class="input" name="time[]" id="time{{ $key + 1 }}">
                         </div>
-                        <div>
-                            <input type="time" value="{{ json_decode($planning->hour_start)[$key] }}" class="input" name="time[]" id="time{{ $key + 1 }}">
+                        <span class="text-muted">–</span>
+                        <div class="planning-time">
+                            <label for="time_end{{ $key + 1 }}" class="planning-time-label">Fin <small>(facultatif)</small></label>
+                            <input type="time" value="{{ $end }}" class="input planning-end" name="time_end[]"
+                                id="time_end{{ $key + 1 }}" {{ $start ? '' : 'readonly' }}
+                                title="{{ $start ? '' : 'Choisissez d\'abord l\'heure de début' }}">
                         </div>
                     </div>
-                @else
-                    <div class="col-lg-4 d-flex justify-content-between p-2 border">
-                        <div>
-                            <input type="checkbox" id="day{{ $key + 1 }}" name="day[]"
-                                value="{{ $key }}" class="chk-col-info" />
-                            <label for="day{{ $key + 1 }}">{{ $day }}</label>
-                        </div>
-                        <div>
-                            <input type="time" class="input" name="time[]" id="time{{ $key + 1 }}">
-                        </div>
-                    </div>
-                @endif
-            @endforeach
-
-        </div>
-    @else
-        <div class="row">
-            <div class="col-lg-4 d-flex justify-content-between p-2 border">
-                <div>
-                    <input type="checkbox" id="day1" name="day[]" value="0" class="chk-col-info" />
-                    <label for="day1">Lundi</label>
-                </div>
-                <div>
-                    <input type="time" class="input" name="time[]" id="time1">
                 </div>
             </div>
+        @endforeach
+    </div>
 
-            <div class="col-lg-4 d-flex justify-content-between p-2 border">
-                <div> <input type="checkbox" id="day2" name="day[]" value="1" class="chk-col-info" />
-                    <label for="day2">Mardi</label>
-                </div>
-                <div>
-                    <input type="time" class="input" name="time[]" id="time2">
-                </div>
-            </div>
-
-            <div class="col-lg-4 d-flex justify-content-between p-2 border">
-                <div> <input type="checkbox" id="day3" name="day[]" value="2" class="" />
-                    <label for="day3">Mercredi</label>
-                </div>
-                <div>
-                    <input type="time" class="input" name="time[]" id="time3">
-                </div>
-            </div>
-
-            <div class="col-lg-4 d-flex justify-content-between p-2 border">
-                <div> <input type="checkbox" id="day4" name="day[]" value="3" class="chk-col-info" />
-                    <label for="day4">Jeudi</label>
-                </div>
-                <div>
-                    <input type="time" class="input" name="time[]" id="time4">
-                </div>
-            </div>
-
-            <div class="col-lg-4 d-flex justify-content-between p-2 border">
-                <div> <input type="checkbox" id="day5" name="day[]" value="4" class="chk-col-info" />
-                    <label for="day5">Vendredi</label>
-                </div>
-                <div>
-                    <input type="time" class="input" name="time[]" id="time5">
-                </div>
-            </div>
-
-            <div class="col-lg-4 d-flex justify-content-between p-2 border">
-                <div> <input type="checkbox" id="day6" name="day[]" value="5" class="chk-col-info" />
-                    <label for="day6">Samedi</label>
-                </div>
-                <div>
-                    <input type="time" class="input" name="time[]" id="time6">
-                </div>
-            </div>
-
-            <div class="col-lg-4 d-flex justify-content-between p-2 border">
-                <div> <input type="checkbox" id="day7" name="day[]" value="6" class="chk-col-info" />
-                    <label for="day7">Dimanche</label>
-                </div>
-                <div>
-                    <input type="time" class="input" name="time[]" id="time7">
-                </div>
-            </div>
-
-        </div>
+    @unless ($isUpdate)
         @error('day')
             <span class="invalid-feedback" role="alert">
                 <strong>{{ $message }}</strong>
@@ -110,9 +54,7 @@
                 <strong>{{ $message }}</strong>
             </span>
         @enderror
-    @endif
-
-
+    @endunless
 </div>
 
 <style>
@@ -124,16 +66,47 @@
     .input:focus {
         outline: none;
     }
+
+    .planning-time {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.1;
+    }
+
+    .planning-time-label {
+        font-size: 11px;
+        color: #6c757d;
+        margin-bottom: 2px;
+    }
+
+    .planning-time-label small {
+        font-size: 10px;
+    }
+
+    /* Heure de fin grisée tant que l'heure de début n'est pas choisie */
+    .planning-end[readonly] {
+        opacity: .45;
+        cursor: not-allowed;
+    }
 </style>
 
 <script>
     $(document).ready(function() {
+        // Jour coché => heure de début obligatoire (heure de fin toujours facultative)
         $("[id^='day']").change(function() {
             var dayId = $(this).attr('id').replace('day', '');
+            $("#time" + dayId).prop('required', $(this).prop('checked'));
+        });
 
-            var timeInput = $("#time" + dayId);
-
-            timeInput.prop('required', $(this).prop('checked'));
+        // L'heure de fin devient saisissable dès qu'une heure de début est choisie
+        $("input[name='time[]']").on('change input', function() {
+            var dayId = $(this).attr('id').replace('time', '');
+            var endInput = $("#time_end" + dayId);
+            if ($(this).val()) {
+                endInput.prop('readonly', false).attr('title', '');
+            } else {
+                endInput.val('').prop('readonly', true).attr('title', "Choisissez d'abord l'heure de début");
+            }
         });
     });
 </script>

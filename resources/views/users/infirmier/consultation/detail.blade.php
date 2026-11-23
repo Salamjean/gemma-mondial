@@ -191,7 +191,7 @@
                     </div>
                     @if(!empty(optional($patient)->num_cmu) || !empty(optional($patient)->no_assurance))
                         <div class="d-flex justify-content-between py-2">
-                            <span class="text-muted"><i class="fa-solid fa-shield-halved text-secondary me-1"></i> Assurance / CMU :</span>
+                            <span class="text-muted"><i class="fa-solid fa-shield-halved text-secondary me-1"></i> Assurance / Matricule / CMU :</span>
                             <strong class="text-dark text-end">
                                 {{ optional($patient)->num_cmu ?: optional($patient)->no_assurance }}
                             </strong>

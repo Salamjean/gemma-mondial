@@ -53,7 +53,7 @@
             <p class=""><strong>Nom du patient : </strong> {{ $ordonnance->consultation->patient->user->name }}
                 {{ $ordonnance->consultation->patient->user->prenom }}</p>
             <p><strong>Date de naissance :</strong> {{ $ordonnance->consultation->patient->birth_date }} à
-                {{ $ordonnance->consultation->patient->birthPlace->name }} </p>
+                {{ $ordonnance->consultation->patient->birthPlace?->name }} </p>
             <p><strong>Adresse :</strong> {{ $ordonnance->consultation->patient->address }}</p>
         </div>
         <div class="prescriptions">

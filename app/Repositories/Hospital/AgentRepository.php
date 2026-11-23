@@ -83,6 +83,7 @@ class AgentRepository
         $planning->days = json_encode($request->day);
 
         $planning->hour_start = json_encode($request->time);
+        $planning->hour_end = planningHourEnd($request);
 
         $planning->save();
 
@@ -138,6 +139,7 @@ class AgentRepository
         $planning->days = json_encode($request->day);
 
         $planning->hour_start = json_encode($request->time);
+        $planning->hour_end = planningHourEnd($request);
 
         $planning->save();
 
@@ -194,6 +196,7 @@ class AgentRepository
         $planning->days = json_encode($request->day);
 
         $planning->hour_start = json_encode($request->time);
+        $planning->hour_end = planningHourEnd($request);
 
         $planning->save();
 
@@ -255,6 +258,7 @@ class AgentRepository
         $planning->days = json_encode($request->day);
 
         $planning->hour_start = json_encode($request->time);
+        $planning->hour_end = planningHourEnd($request);
 
 
         $planning->save();

@@ -276,7 +276,7 @@
                                 id="no_telephone" name="no_telephone" placeholder="Ex: 0707000000">
                         </div>
                         <div class="col-12 col-sm-6 col-lg-3">
-                            <label class="form-label fw-bold text-dark fs-13">N° CMU (Sécurité Sociale)</label>
+                            <label class="form-label fw-bold text-dark fs-13">N° Matricule / CMU (Sécurité Sociale)</label>
                             <input type="search" class="form-control h-45"
                                 id="num_cmu" name="num_cmu" placeholder="Ex: 12345678901">
                         </div>
@@ -507,7 +507,7 @@
                                 </div>
                                 <br />
                                 <div class="row mb-10">
-                                    <div class="col-md-4">
+                                    <div class="col-md-6">
                                         <div class="form-group">
                                             <label for="type_piece_up" class="form-label"> <b>Type de pièce
                                                     d'identité: </b>
@@ -525,20 +525,13 @@
 
                                         </div>
                                     </div>
-                                    <div class="col-md-4" id="no_piece">
+                                    <div class="col-md-6" id="no_piece">
                                         <div class="form-group">
                                             <label for="numero_identite" class="form-label"> <b>N° Pièce d'identité:
                                                 </b>
                                             </label>
                                             <input type="text" class="form-control" name="numero_identite_up"
                                                 id="numero_identite_up" placeholder="CI12899312AP002">
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-group">
-                                            <label for="ethnie" class="form-label"> <b>Ethnie: </b>
-                                                <span class="danger">*</span></label>
-                                            <input class="form-control" id="ethnie_up" name="ethnie_up" readonly />
                                         </div>
                                     </div>
                                 </div>
@@ -922,7 +915,6 @@
                             $('#residence_actuelle_up').val(resActuelleName);
                             $('#situation_matrimoniale_up').val(patient.situation_matrimoniale || '');
                             $('#address_up').val(patient.address || '');
-                            $('#ethnie_up').val(patient.ethnie || '');
                             $('#lieu_naissance_up').val(lieuNaissanceName);
                             $('#nbre_enfant_up').val(patient.nbre_enfant || '');
                             $('#nom_personne_cas_urgence_up').val(patient.nom_personne_cas_urgence || '');
@@ -958,11 +950,6 @@
                             });
                             $('#profession_up option').each(function() {
                                 if ($(this).val() === patient.profession) {
-                                    $(this).prop('selected', true);
-                                }
-                            });
-                            $('#ethnie_up option').each(function() {
-                                if ($(this).val() === patient.ethnie) {
                                     $(this).prop('selected', true);
                                 }
                             });
@@ -1119,7 +1106,6 @@
                 $('#temperature_up').val(patient.temperature || '');
                 $('#situation_matrimoniale_up').val(patient.situation_matrimoniale || '');
                 $('#address_up').val(patient.address || '');
-                $('#ethnie_up').val(patient.ethnie || '');
                 $('#lieu_naissance_up').val(lieuNaissanceName);
                 $('#nbre_enfant_up').val(patient.nbre_enfant || '');
                 $('#nom_personne_cas_urgence_up').val(patient.nom_personne_cas_urgence || '');
@@ -1154,11 +1140,6 @@
                 });
                 $('#profession_up option').each(function() {
                     if ($(this).val() === patient.profession) {
-                        $(this).prop('selected', true);
-                    }
-                });
-                $('#ethnie_up option').each(function() {
-                    if ($(this).val() === patient.ethnie) {
                         $(this).prop('selected', true);
                     }
                 });
@@ -1527,16 +1508,4 @@
         })
         .catch(error => console.error('Erreur de chargement du fichier JSON :', error));
 
-    fetch('{{ asset('assets/src/ethnies.json') }}')
-        .then(response => response.json())
-        .then(data => {
-            const $selectEthnie = $('#ethnie_up');
-            $selectEthnie.empty().append('<option value="">Selectionner</option>');
-            for (const libelle in data) {
-                const nom = data[libelle];
-                $selectEthnie.append(new Option(nom, nom, false, false));
-            }
-            $selectEthnie.trigger('change');
-        })
-        .catch(error => console.error('Erreur de chargement du fichier JSON :', error));
 </script>

@@ -231,3 +231,7 @@
         })(jQuery);
     </script>
 @endsection
+
+@push('js')
+    @include('partials.submit-loading')
+@endpush

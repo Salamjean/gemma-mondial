@@ -80,7 +80,7 @@
                                             <span class="input-group-text"><i
                                                     class="fa-solid fa-street-view"></i></span>
                                             <input type="text" class="form-control" name="residence_habituelle"
-                                                value="{{ $consultation->patient->habitualResidence->name }}" readonly>
+                                                value="{{ $consultation->patient->habitualResidence?->name }}" readonly>
                                         </div>
                                     </div>
                                 </div>
@@ -92,7 +92,7 @@
                                             <span class="input-group-text"><i
                                                     class="fa-solid fa-street-view"></i></span>
                                             <input type="text" class="form-control" name="residence_actuelle"
-                                                value="{{ $consultation->patient->currentResidence->name }}" readonly>
+                                                value="{{ $consultation->patient->currentResidence?->name }}" readonly>
                                         </div>
                                     </div>
                                 </div>

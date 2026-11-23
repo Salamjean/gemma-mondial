@@ -212,13 +212,13 @@
                     </div>
                     <br />
                     <div class="row mb-10">
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <div class="form-group">
-                                <label for="num_cmu" class="form-label"> <b>N° CMU (Sécurité Sociale) : </b></label>
+                                <label for="num_cmu" class="form-label"> <b>N° Matricule / CMU (Sécurité Sociale) : </b></label>
                                 <input type="text" class="form-control" name="num_cmu" id="num_cmu" placeholder="Ex: 12345678901">
                             </div>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <div class="form-group">
                                 <label for="type_piece" class="form-label"> <b>Type de pièce d'identité: </b>
                                     <span class="danger">*</span></label>
@@ -235,21 +235,12 @@
 
                             </div>
                         </div>
-                        <div class="col-md-3" id="no_piece">
+                        <div class="col-md-4" id="no_piece">
                             <div class="form-group">
                                 <label for="numero_identite" class="form-label" id="label_numero_identite"> <b>N° Pièce d'identité: </b>
                                 </label>
                                 <input type="text" class="form-control" name="numero_identite" id="numero_identite"
                                     placeholder="CI12899312AP002">
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="form-group">
-                                <label for="ethnie" class="form-label"> <b>Ethnie: </b>
-                                    <span class="danger">*</span></label>
-                                <select class="form-control select2" id="ethnie" name="ethnie">
-                                    <option value="" disabled selected>Selectionner</option>
-                                </select>
                             </div>
                         </div>
                     </div>
@@ -883,19 +874,6 @@
                 $selectPays.append(new Option(nom, nom, false, false));
             }
             $selectPays.trigger('change');
-        })
-        .catch(error => console.error('Erreur de chargement du fichier JSON :', error));
-
-    fetch('{{ asset('assets/src/ethnies.json') }}')
-        .then(response => response.json())
-        .then(data => {
-            const $selectEthnie = $('#ethnie');
-            $selectEthnie.empty().append('<option value="">Selectionner</option>');
-            for (const libelle in data) {
-                const nom = data[libelle];
-                $selectEthnie.append(new Option(nom, nom, false, false));
-            }
-            $selectEthnie.trigger('change');
         })
         .catch(error => console.error('Erreur de chargement du fichier JSON :', error));
 

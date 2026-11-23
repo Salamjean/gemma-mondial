@@ -123,7 +123,7 @@
                             né(e) le {{ $declaration->patient->birth_date }}
                         @endif
                         @if(optional(optional($declaration->patient)->birthPlace)->name)
-                            à {{ $declaration->patient->birthPlace->name }},
+                            à {{ $declaration->patient->birthPlace?->name }},
                         @endif
 
 
@@ -150,7 +150,7 @@
                         née le {{ $declaration->patient->birth_date }}
                     @endif
                     @if(optional(optional($declaration->patient)->birthPlace)->name)
-                        à {{ $declaration->patient->birthPlace->name }},
+                        à {{ $declaration->patient->birthPlace?->name }},
                     @endif
 
                 @endif

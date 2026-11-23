@@ -245,13 +245,13 @@
                                 </div>
                                 <br />
                                 <div class="row mb-10">
-                                    <div class="col-md-3">
+                                    <div class="col-md-4">
                                         <div class="form-group">
-                                            <label for="num_cmu_up" class="form-label"> <b>N° CMU (Sécurité Sociale) : </b> </label>
+                                            <label for="num_cmu_up" class="form-label"> <b>N° Matricule / CMU (Sécurité Sociale) : </b> </label>
                                             <input type="text" class="form-control" name="num_cmu_up" id="num_cmu_up" value="{{ old('num_cmu_up', $patient->num_cmu) }}" placeholder="Ex: 12345678901">
                                         </div>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-4">
                                         <div class="form-group">
                                             <label for="type_piece_up" class="form-label"> <b>Type de pièce d'identité: </b> <span class="danger">*</span></label>
                                             <select class="form-select" id="type_piece_up" name="type_piece_up" required>
@@ -266,16 +266,10 @@
                                             </select>
                                         </div>
                                     </div>
-                                    <div class="col-md-3" id="no_piece_up">
+                                    <div class="col-md-4" id="no_piece_up">
                                         <div class="form-group">
                                             <label for="numero_identite_up" class="form-label" id="label_numero_identite_up"> <b>{{ $patient->type_piece == 'CNI' ? 'N° NNI :' : "N° Pièce d'identité:" }} </b> </label>
                                             <input type="text" class="form-control" name="numero_identite_up" id="numero_identite_up" value="{{ old('numero_identite_up', $patient->numero_identite) }}" placeholder="{{ $patient->type_piece == 'CNI' ? 'Ex: 12345678901' : 'CI12899312AP002' }}">
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-group">
-                                            <label for="ethnie_up" class="form-label"> <b>Ethnie: </b> <span class="danger">*</span></label>
-                                            <select class="form-control select2" id="ethnie_up" name="ethnie_up" style="width: 100%"></select>
                                         </div>
                                     </div>
                                 </div>
@@ -352,7 +346,6 @@
                 residenceActuelleId: "{{ $patient->residence_actuelle_id }}",
                 residenceHabituelleId: "{{ $patient->residence_habituelle_id }}",
                 profession: "{{ $patient->profession }}",
-                ethnie: "{{ $patient->ethnie }}",
                 country: "{{ $patient->country }}"
             };
 
@@ -424,20 +417,6 @@
                     select.trigger('change');
                 });
 
-
-            // 6. Ethnie (ethnies.json)
-            fetch('{{ asset('assets/src/ethnies.json') }}')
-                .then(response => response.json())
-                .then(data => {
-                    const select = $('#ethnie_up');
-                    select.empty().append('<option value="">Selectionner</option>');
-                    for (const libelle in data) {
-                        const nom = data[libelle];
-                        const selected = (nom === patientData.ethnie) ? 'selected' : '';
-                        select.append(`<option value="${nom}" ${selected}>${nom}</option>`);
-                    }
-                    select.trigger('change');
-                });
 
             // Change dynamic label for type_piece_up
             $('#type_piece_up').on('change', function () {

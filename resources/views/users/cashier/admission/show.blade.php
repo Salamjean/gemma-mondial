@@ -135,7 +135,7 @@
                     </div>
                     @if(!empty($patient->num_cmu))
                     <div class="d-flex justify-content-between mt-2 fs-13">
-                        <span class="text-muted"><i class="fa-solid fa-shield-heart text-primary me-1"></i> N° Sécurité CMU :</span>
+                        <span class="text-muted"><i class="fa-solid fa-shield-heart text-primary me-1"></i> N° Matricule / CMU :</span>
                         <span class="fw-bold text-primary font-monospace">{{ $patient->num_cmu }}</span>
                     </div>
                     @endif

@@ -105,7 +105,7 @@
                                             <span class="input-group-text"><i
                                                     class="fa-solid fa-street-view"></i></span>
                                             <input type="text" class="form-control" name="residence_actuelle"
-                                                value="{{ $consultation->patient->currentResidence->name }}" disabled>
+                                                value="{{ $consultation->patient->currentResidence?->name }}" disabled>
                                         </div>
                                     </div>
                                 </div>

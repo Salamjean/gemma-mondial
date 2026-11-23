@@ -58,7 +58,7 @@
                                         <td>{{ $patient->birth_date }}</td>
                                         <td>{{ $patient->country }}</td>
                                         <td>{{ $patient->numero_identite }}</td>
-                                        <td>{{ $patient->currentResidence->name }}</td>
+                                        <td>{{ $patient->currentResidence?->name }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

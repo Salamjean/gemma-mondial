@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth'])->group(function () {
 
     //Hopital routes
-    Route::middleware('isHospital')->group(function () {
+    Route::middleware(['isHospital', 'hospitalPermission'])->group(function () {
         Route::prefix('hospital')->name('hospital.')->namespace('\App\Http\Controllers\Hospital')->group(function () {
 
             Route::get('profile', 'HospitalController@index')->name('profile');

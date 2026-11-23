@@ -42,7 +42,7 @@
                         name="no_telephone" placeholder="Ex: 0707000000">
                 </div>
                 <div class="col-12 col-sm-6 col-lg-2">
-                    <label class="form-label fw-bold text-dark fs-13"><i class="fa-solid fa-id-card text-warning me-1"></i> N° CMU</label>
+                    <label class="form-label fw-bold text-dark fs-13"><i class="fa-solid fa-id-card text-warning me-1"></i> N° Matricule / CMU</label>
                     <input type="search" class="form-control h-45 rounded-10" id="num_cmu" name="num_cmu"
                         placeholder="Ex: 12345678901">
                 </div>
@@ -139,7 +139,7 @@
                                 placeholder="+225 0101010101" required>
                         </div>
                         <div class="col-6 col-sm-6 col-md-2">
-                            <label class="form-label fw-bold fs-12 text-muted">N° CMU</label>
+                            <label class="form-label fw-bold fs-12 text-muted">N° Matricule / CMU</label>
                             <input type="text" name="num_cmu_up" id="num_cmu_up" class="form-control h-45 rounded-10"
                                 readonly style="background-color: #f1f3f5; cursor: not-allowed;">
                         </div>
@@ -483,7 +483,7 @@
                                 var html = '<div class="card border-0 shadow-sm rounded-20 p-20 bg-white mb-25">';
                                 html += '<h5 class="fw-bold text-dark mb-15"><i class="fa-solid fa-list-check text-primary me-2"></i> Patients Trouvés (' + response.patients.length + ')</h5>';
                                 html += '<div class="table-responsive"><table class="table table-hover align-middle mb-0">';
-                                html += '<thead class="table-light"><tr><th class="text-center">N° Dossier (DM)</th><th class="text-center">Nom & Prénom(s)</th><th class="text-center">Sexe</th><th class="text-center">Téléphone</th><th class="text-center">N° CMU</th><th class="text-center">Date Naissance</th><th class="text-center">Actions</th></tr></thead><tbody>';
+                                html += '<thead class="table-light"><tr><th class="text-center">N° Dossier (DM)</th><th class="text-center">Nom & Prénom(s)</th><th class="text-center">Sexe</th><th class="text-center">Téléphone</th><th class="text-center">N° Matricule / CMU</th><th class="text-center">Date Naissance</th><th class="text-center">Actions</th></tr></thead><tbody>';
 
                                 $.each(response.patients, function (key, patient) {
                                     var userName = (patient.user && patient.user.name) ? patient.user.name : '';

@@ -155,6 +155,13 @@ class CustomAuthController extends Controller
                     
                     return ['status' => 'success', 'message' => 'Ok!'];
 
+                case 'admin':
+
+                    $admin = $user->admin()->withTrashed()->first();
+                    if (!$admin || !$admin->isActive())
+                        return ['status' => 'error', 'message' => 'Compte administrateur désactivé ou supprimé !'];
+                    return ['status' => 'success', 'message' => 'Ok!'];
+
                 case 'ministere':
 
                     if ($user->ministere && ($user->ministere->status == 1 || $user->ministere->delete == 1))

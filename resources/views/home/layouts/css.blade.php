@@ -6,7 +6,7 @@
     <title>Accueil | GEMMA</title>
     <meta name="description" content="">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="manifest" href="site.webmanifest">
+    @include('partials.pwa')
     <link rel="shortcut icon" type="image/x-icon" href="{{ asset(iconsLoad()['favicon']) }}">
 
 	<!-- CSS here -->

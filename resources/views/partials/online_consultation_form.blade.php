@@ -1554,17 +1554,13 @@
         const html = `
             <div id="${rowId}" class="med-prescription-strip">
                 <div class="row g-2 align-items-center">
-                    <div class="col-md-5">
+                    <div class="col-md-8">
                         <label class="med-field-label mb-1"><i class="fa-solid fa-capsules text-primary"></i> Médicament <span class="text-danger">*</span> :</label>
                         <select class="med-input-text form-select fw-semibold text-dark" name="medicamentCode[]" required>
                             ${drugOptions}
                         </select>
                     </div>
-                    <div class="col-md-4">
-                        <label class="med-field-label mb-1"><i class="fa-solid fa-clock text-primary"></i> Posologie :</label>
-                        <input type="text" class="med-input-text" name="medicamentPosologie[]" value="${posology}" placeholder="Ex: 1 cp matin et soir">
-                    </div>
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label class="med-field-label mb-1"><i class="fa-solid fa-hashtag text-primary"></i> Quantité :</label>
                         <input type="number" class="med-input-text fw-bold text-center" name="medicamentQte[]" value="${qte}" min="1">
                     </div>
@@ -1575,23 +1571,10 @@
                         </button>
                     </div>
                     <div class="col-md-4">
-                        <label class="med-field-label mb-1"><i class="fa-solid fa-route text-secondary"></i> Voie d'administration :</label>
-                        <select class="med-input-text form-select" name="routeAdministration[]">
-                            <option value="Voie Orale" ${route==='Voie Orale'?'selected':''}>Voie Orale</option>
-                            <option value="IVD" ${route==='IVD'?'selected':''}>IVD (Intraveineuse directe)</option>
-                            <option value="IVL" ${route==='IVL'?'selected':''}>IVL (Intraveineuse lente)</option>
-                            <option value="SC" ${route==='SC'?'selected':''}>SC (Sous-cutanée)</option>
-                            <option value="IM" ${route==='IM'?'selected':''}>IM (Intramusculaire)</option>
-                            <option value="ID" ${route==='ID'?'selected':''}>ID (Intradermique)</option>
-                            <option value="Inhalation" ${route==='Inhalation'?'selected':''}>Inhalation / Nébulisation</option>
-                            <option value="Locale" ${route==='Locale'?'selected':''}>Locale / Cutanée</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
                         <label class="med-field-label mb-1"><i class="fa-regular fa-calendar text-secondary"></i> Durée :</label>
                         <input type="text" class="med-input-text" name="duration[]" value="${duration}" placeholder="Ex: 5 jours">
                     </div>
-                    <div class="col-md-5">
+                    <div class="col-md-8">
                         <label class="med-field-label mb-1"><i class="fa-solid fa-circle-info text-secondary"></i> Conseil hygiéno-diététique :</label>
                         <input type="text" class="med-input-text" name="healthDieteticAdvice[]" value="${advice}" placeholder="Ex: Prendre pendant ou après le repas">
                     </div>
@@ -1617,17 +1600,13 @@
         const html = `
             <div id="${rowId}" class="med-prescription-strip">
                 <div class="row g-2 align-items-center">
-                    <div class="col-md-5">
+                    <div class="col-md-8">
                         <label class="med-field-label mb-1"><i class="fa-solid fa-capsules text-teal"></i> Produit pharmacie interne <span class="text-danger">*</span> :</label>
                         <select class="med-input-text form-select fw-semibold text-dark" name="medicamentCodeI[]" required>
                             ${drugOptions}
                         </select>
                     </div>
-                    <div class="col-md-4">
-                        <label class="med-field-label mb-1"><i class="fa-solid fa-clock text-teal"></i> Posologie :</label>
-                        <input type="text" class="med-input-text" name="medicamentPosologieI[]" value="${posology}" placeholder="Ex: 1 ampoule matin et soir">
-                    </div>
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label class="med-field-label mb-1"><i class="fa-solid fa-hashtag text-teal"></i> Quantité :</label>
                         <input type="number" class="med-input-text fw-bold text-center" name="medicamentQteI[]" value="${qte}" min="1">
                     </div>
@@ -1638,23 +1617,10 @@
                         </button>
                     </div>
                     <div class="col-md-4">
-                        <label class="med-field-label mb-1"><i class="fa-solid fa-route text-secondary"></i> Voie d'administration :</label>
-                        <select class="med-input-text form-select" name="routeAdministrationI[]">
-                            <option value="Voie Orale" ${route==='Voie Orale'?'selected':''}>Voie Orale</option>
-                            <option value="IVD" ${route==='IVD'?'selected':''}>IVD (Intraveineuse directe)</option>
-                            <option value="IVL" ${route==='IVL'?'selected':''}>IVL (Intraveineuse lente)</option>
-                            <option value="SC" ${route==='SC'?'selected':''}>SC (Sous-cutanée)</option>
-                            <option value="IM" ${route==='IM'?'selected':''}>IM (Intramusculaire)</option>
-                            <option value="ID" ${route==='ID'?'selected':''}>ID (Intradermique)</option>
-                            <option value="Inhalation" ${route==='Inhalation'?'selected':''}>Inhalation / Nébulisation</option>
-                            <option value="Locale" ${route==='Locale'?'selected':''}>Locale / Cutanée</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
                         <label class="med-field-label mb-1"><i class="fa-regular fa-calendar text-secondary"></i> Durée :</label>
                         <input type="text" class="med-input-text" name="durationI[]" value="${duration}" placeholder="Ex: 3 jours">
                     </div>
-                    <div class="col-md-5">
+                    <div class="col-md-8">
                         <label class="med-field-label mb-1"><i class="fa-solid fa-circle-info text-secondary"></i> Conseil / Consigne :</label>
                         <input type="text" class="med-input-text" name="healthDieteticAdviceI[]" value="${advice}" placeholder="Conseil hygiéno-diététique">
                     </div>

@@ -87,6 +87,7 @@ class SecretariatController extends Controller
         }
 
         $planning->hour_start = json_encode($time);
+        $planning->hour_end = planningHourEnd($request);
 
         $planning->save();
 
@@ -123,6 +124,7 @@ class SecretariatController extends Controller
         $planning->days = json_encode($request->day);
 
         $planning->hour_start = json_encode($request->time);
+        $planning->hour_end = planningHourEnd($request);
 
         $planning->save();
 

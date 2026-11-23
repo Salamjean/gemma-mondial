@@ -30,7 +30,7 @@
                           <div>
                               <h3 class="mb-0"><strong>{{ $admission->patient->user->name ?? '' }}</strong> {{ $admission->patient->user->prenom ?? '' }}</h3>
                               <span class="job_post">{{ $admission->patient->profession ?? '' }}</span>
-                              <p class="mb-0">{{ $admission->patient->currentResidence->name ?? ($admission->patient->residenceActuelle->name ?? ($admission->patient->residence ?? '')) }}<br></p>
+                              <p class="mb-0">{{ $admission->patient->currentResidence?->name ?? ($admission->patient->residenceActuelle->name ?? ($admission->patient->residence ?? '')) }}<br></p>
                           </div>
                       </div>
                       <div class="p-10">

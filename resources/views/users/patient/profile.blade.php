@@ -50,7 +50,7 @@
                 <div class="">
                     <label for="company" class="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-300">Pays de
                         naissance</label>
-                    <input type="text" value="{{ $user->patient->country }}, {{ $user->patient->birthPlace->name }}"
+                    <input type="text" value="{{ $user->patient->country }}, {{ $user->patient->birthPlace?->name }}"
                         disabled
                         class="bg-gray-50 border p-2 px-3 border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
                 </div>
@@ -114,7 +114,7 @@
                     <div>
                         <label class="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-300">Résidence
                             actuelle</label>
-                        <input type="text" name="residence_actuelle" value="{{ $user->patient->currentResidence->name }}"
+                        <input type="text" name="residence_actuelle" value="{{ $user->patient->currentResidence?->name }}"
                             class="bg-gray-50 border p-2 px-3 border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
                             placeholder="Abidjan">
                     </div>
@@ -122,7 +122,7 @@
                         <label class="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-300">Résidence
                             habituelle</label>
                         <input type="text" name="residence_habituelle"
-                            value="{{ $user->patient->habitualResidence->name }}"
+                            value="{{ $user->patient->habitualResidence?->name }}"
                             class="bg-gray-50 border p-2 px-3 border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
                             placeholder="Gagnoa">
                     </div>

@@ -77,7 +77,7 @@
                             <div class="input-group mb-3">
                                 <span class="input-group-text"><i class="fa-solid fa-location-dot"></i></span>
                                 <input type="text" name="lieu_de_naissance" class="form-control"
-                                    value="{{ $consultation->patient->birthPlace->name }}" readonly>
+                                    value="{{ $consultation->patient->birthPlace?->name }}" readonly>
                             </div>
 
                         </div>
@@ -115,7 +115,7 @@
                             <div class="input-group mb-3">
 
                                 <input type="text" name="lieu_de_naissance" class="form-control"
-                                    value="{{ $consultation->patient->habitualResidence->name }}" readonly>
+                                    value="{{ $consultation->patient->habitualResidence?->name }}" readonly>
                             </div>
 
                         </div>
@@ -126,7 +126,7 @@
                             <div class="input-group mb-3">
 
                                 <input type="text" name="lieu_de_naissance" class="form-control"
-                                    value="{{ $consultation->patient->currentResidence->name }}" readonly>
+                                    value="{{ $consultation->patient->currentResidence?->name }}" readonly>
                             </div>
 
                         </div>
