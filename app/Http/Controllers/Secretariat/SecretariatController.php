@@ -73,22 +73,31 @@ class SecretariatController extends Controller
     public function getDoctors($prestations)
     {
         $hospitalId = $this->getCurrentHospitalId();
+        $prestationIds = array_values(array_filter(array_map('intval', explode(',', (string) $prestations))));
 
-        // 1. Chercher les médecins liés à la prestation
+        if (empty($prestationIds)) {
+            return response()->json([]);
+        }
+
+        // 1. Chercher les médecins liés aux prestations sélectionnées
         $prestationDoctors = PrestationDoctor::whereHas('doctor', function ($q) use ($hospitalId) {
             if ($hospitalId) {
                 $q->where('hospital_id', $hospitalId);
             }
         })->with(['doctor.user.availability', 'prestationHospital.prestationService'])
-        ->where('prestation_hospital_id', $prestations)
-        ->get();
+        ->whereIn('prestation_hospital_id', $prestationIds)
+        ->get()
+        ->unique('doctor_id')
+        ->values();
 
         if ($prestationDoctors->isNotEmpty()) {
             return response()->json($prestationDoctors);
         }
 
         // 2. Si aucun médecin n'est configuré dans PrestationDoctor, chercher par le service hospitalier
-        $prestationHopital = PrestationHospital::with(['serviceHospital', 'prestationService'])->find($prestations);
+        $prestationHopital = PrestationHospital::with(['serviceHospital', 'prestationService'])
+            ->whereIn('id', $prestationIds)
+            ->first();
         if ($prestationHopital) {
             $serviceHospitalId = $prestationHopital->service_hospital_id;
             $hId = $hospitalId ?: $prestationHopital->hospital_id;
@@ -111,11 +120,12 @@ class SecretariatController extends Controller
                     ->get();
             }
 
-            $formatted = $doctors->map(function ($doc) use ($prestations) {
+            $firstPrestationId = $prestationIds[0];
+            $formatted = $doctors->map(function ($doc) use ($firstPrestationId) {
                 return [
                     'id' => $doc->id,
                     'doctor_id' => $doc->id,
-                    'prestation_hospital_id' => $prestations,
+                    'prestation_hospital_id' => $firstPrestationId,
                     'doctor' => $doc,
                 ];
             });
@@ -197,14 +207,41 @@ class SecretariatController extends Controller
     }
     public function getPrixPrestation(Request $request)
     {
-        $prestationServiceId = $request->input('prestationServiceId');
-        $prestationService = PrestationHospital::find($prestationServiceId);
+        $raw = $request->input('prestationServiceIds', $request->input('prestationServiceId'));
 
-        if ($prestationService) {
-            return response()->json(['prix' => $prestationService->prix]);
+        if (is_array($raw)) {
+            $ids = array_values(array_filter(array_map('intval', $raw)));
+        } elseif (is_string($raw) && str_contains($raw, ',')) {
+            $ids = array_values(array_filter(array_map('intval', explode(',', $raw))));
+        } elseif (!empty($raw)) {
+            $ids = [(int) $raw];
         } else {
-            return response()->json(['prix' => 'Type de consultation introuvable.']);
+            $ids = [];
         }
+
+        if (empty($ids)) {
+            return response()->json(['prix' => 0, 'details' => []]);
+        }
+
+        $prestations = PrestationHospital::with('prestationService')->whereIn('id', $ids)->get();
+
+        if ($prestations->isEmpty()) {
+            return response()->json(['prix' => 0, 'details' => []]);
+        }
+
+        $totalPrix = (float) $prestations->sum(fn ($p) => floatval($p->prix ?? 0));
+        $details = $prestations->map(function ($p) {
+            return [
+                'id' => $p->id,
+                'libelle' => optional($p->prestationService)->libelle ?? $p->description ?? 'Prestation',
+                'prix' => floatval($p->prix ?? 0),
+            ];
+        })->values();
+
+        return response()->json([
+            'prix' => $totalPrix,
+            'details' => $details,
+        ]);
     }
     public function listePatients()
     {

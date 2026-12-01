@@ -80,10 +80,19 @@
                 <small class="text-muted"><i class="fa-regular fa-calendar-check me-1"></i> {{ ucfirst($dateAdmissionStr) }}</small>
             </div>
         </div>
-        <div class="d-flex align-items-center gap-2">
-            <a href="{{ $imprimerUrl }}" target="_blank" class="btn btn-primary rounded-12 px-20 py-10 fw-semibold shadow-sm">
-                <i class="fa-solid fa-print me-2"></i> Imprimer le Reçu / Fiche
-            </a>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (isset($payment) && \Illuminate\Support\Facades\Route::has('cashier.payment.imprimer'))
+                <a href="{{ route('cashier.payment.imprimer', ['id' => $payment->id, 'format' => 'thermique']) }}" target="_blank" class="btn btn-primary rounded-12 px-20 py-10 fw-semibold shadow-sm">
+                    <i class="fa-solid fa-receipt me-2"></i> Ticket Thermique (80mm)
+                </a>
+                <a href="{{ route('cashier.payment.imprimer', ['id' => $payment->id, 'format' => 'a4']) }}" target="_blank" class="btn btn-outline-primary rounded-12 px-20 py-10 fw-semibold shadow-sm">
+                    <i class="fa-solid fa-print me-2"></i> Reçu Format A4
+                </a>
+            @else
+                <a href="{{ $imprimerUrl }}" target="_blank" class="btn btn-primary rounded-12 px-20 py-10 fw-semibold shadow-sm">
+                    <i class="fa-solid fa-print me-2"></i> Imprimer le Reçu / Fiche
+                </a>
+            @endif
         </div>
     </div>
 
@@ -332,7 +341,7 @@
                                 <td class="text-muted py-3 fs-14 fw-medium"><i class="fa-solid fa-stethoscope text-info me-2"></i> Acte / Prestation</td>
                                 <td class="py-3 fs-14">
                                     <span class="badge bg-primary text-white fs-13 px-3 py-1.5 rounded-pill fw-semibold">
-                                        {{ $admission->prestationHospital->prestationService->libelle ?? ($admission->typeExamen->libelle ?? ($admission->type_admission ?? 'Consultation')) }}
+                                        {{ $admission ? $admission->prestations_label : 'Consultation' }}
                                     </span>
                                 </td>
                             </tr>

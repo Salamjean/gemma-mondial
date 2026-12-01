@@ -17,6 +17,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('waiting-room-screen/updates', 'WaitingScreenController@getUpdates')->name('waiting_screen.updates');
             Route::get('waiting-room-screen/tts-audio', 'WaitingScreenController@getTtsAudio')->name('waiting_screen.tts');
             Route::post('waiting-room-screen/test', 'WaitingScreenController@testCall')->name('waiting_screen.test');
+            Route::post('waiting-room-screen/clear', 'WaitingScreenController@clearScreen')->name('waiting_screen.clear');
 
             Route::prefix('service')->name('service.')->group(function () {
                 Route::get('index', 'ServiceController@index')->name('index');
@@ -26,6 +27,8 @@ Route::middleware(['auth'])->group(function () {
                 Route::put('update/{id}', 'ServiceController@update')->name('update');
                 Route::get('status/{id}', 'ServiceController@status')->name('status');
                 Route::get('delete/{id}', 'ServiceController@delete')->name('delete');
+                Route::post('import', 'ServiceImportController@import')->name('import');
+                Route::get('import/template', 'ServiceImportController@template')->name('import.template');
 
 
                 Route::prefix('service')->name('service.')->group(function () {

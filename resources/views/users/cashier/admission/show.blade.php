@@ -52,7 +52,7 @@
         : ($hospitalisation->code ?? ('HOSP-' . $payment->id));
 
     $libellePrestation = $isAdmission
-        ? ($admission->prestationHospital->prestationService->libelle ?? ($admission->typeExamen->libelle ?? ($admission->type_admission ?? 'Consultation')))
+        ? ($admission->prestations_label ?? ($admission->prestationHospital->prestationService->libelle ?? ($admission->typeExamen->libelle ?? ($admission->type_admission ?? 'Consultation'))))
         : 'Séjour d\'Hospitalisation (' . ($hospitalisation->number_days ?? 1) . ' jours)';
 
     $serviceName = $isAdmission

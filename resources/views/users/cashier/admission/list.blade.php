@@ -82,7 +82,7 @@
                                                 @if ($item->type == 'hospitalisation')
                                                     Hospitalisation
                                                 @elseif ($item->type == 'admission')
-                                                    {{ $item->admission->prestationHospital->prestationService->libelle }}
+                                                    {{ $item->admission->prestations_label ?? 'N/A' }}
                                                 @endif
                                             </span>
                                         </td>
@@ -139,11 +139,18 @@
                                                     Procéder au paiement
                                                 </a>
                                             @else
-                                                <a href="{{ route('cashier.payment.imprimer', $item->id) }}"
-                                                    class="btn btn-sm btn-info" target="_blank" data-bs-toggle="tooltip"
-                                                    data-bs-placement="bottom" title="Imprimer">
-                                                    <i class="fa-solid fa-print"></i>
-                                                </a>
+                                                <div class="d-inline-flex gap-1">
+                                                    <a href="{{ route('cashier.payment.imprimer', ['id' => $item->id, 'format' => 'thermique']) }}"
+                                                        class="btn btn-sm btn-primary" target="_blank" data-bs-toggle="tooltip"
+                                                        data-bs-placement="bottom" title="Imprimer ticket thermique (80mm)">
+                                                        <i class="fa-solid fa-receipt"></i>
+                                                    </a>
+                                                    <a href="{{ route('cashier.payment.imprimer', ['id' => $item->id, 'format' => 'a4']) }}"
+                                                        class="btn btn-sm btn-info" target="_blank" data-bs-toggle="tooltip"
+                                                        data-bs-placement="bottom" title="Imprimer reçu A4">
+                                                        <i class="fa-solid fa-print"></i>
+                                                    </a>
+                                                </div>
                                             @endif
                                         </td>
                                     </tr>

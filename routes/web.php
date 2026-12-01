@@ -72,3 +72,4 @@ Route::get('/tv/salle-attente/{token}', [\App\Http\Controllers\Hospital\WaitingS
 Route::get('/tv/salle-attente/{token}/updates', [\App\Http\Controllers\Hospital\WaitingScreenController::class, 'getPublicUpdates'])->name('tv.waiting_screen.updates');
 Route::get('/tv/salle-attente/{token}/tts-audio', [\App\Http\Controllers\Hospital\WaitingScreenController::class, 'getTtsAudio'])->name('tv.waiting_screen.tts');
 Route::post('/tv/salle-attente/{token}/test', [\App\Http\Controllers\Hospital\WaitingScreenController::class, 'publicTestCall'])->name('tv.waiting_screen.test');
+Route::post('/tv/salle-attente/{token}/clear', [\App\Http\Controllers\Hospital\WaitingScreenController::class, 'publicClearScreen'])->name('tv.waiting_screen.clear');

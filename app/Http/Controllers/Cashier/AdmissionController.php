@@ -73,14 +73,35 @@ class AdmissionController extends Controller
     {
         return view('users.cashier.admission.details', ['payment' => $this->repository()->show($id)]);
     }
-    public function Impression($id)
+    public function Impression(Request $request, $id)
     {
-        $pdf =  Pdf::loadView('users.cashier.admission.pdf.admission', ['payment' => Payment::findOrFail($id)]);
-        $pdf->setPaper('A4', 'portrait')->render();
+        $payment = Payment::with([
+            'admission.patient.user',
+            'admission.prestationHospital.prestationService.service',
+            'admission.doctor.user',
+            'admission.cashier.user',
+            'admission.hospital',
+            'hospitalisation.consultation.patient.user',
+            'typeAssurance',
+            'assurance',
+        ])->findOrFail($id);
+
+        $format = strtolower((string) $request->query('format', 'a4'));
+
+        if ($format === 'thermique') {
+            $pdf = Pdf::loadView('users.cashier.admission.pdf.thermique', ['payment' => $payment]);
+            // Largeur 80mm (226.77pt) pour imprimante thermique
+            $pdf->setPaper([0, 0, 226.77, 650], 'portrait')->render();
+            $filename = "ticket-thermique-{$id}-" . date('dmY') . ".pdf";
+        } else {
+            $pdf = Pdf::loadView('users.cashier.admission.pdf.admission', ['payment' => $payment]);
+            $pdf->setPaper('A4', 'portrait')->render();
+            $filename = "recu-a4-{$id}-" . date('dmY') . ".pdf";
+        }
 
         $response = new Response();
         $response->setContent($pdf->output())->header('Content-Type', 'application/pdf');
-        $response->header('Content-Disposition', "inline; filename=$id-" . date('dmY') . ".pdf");
+        $response->header('Content-Disposition', "inline; filename={$filename}");
 
         return $response;
     }
@@ -130,7 +151,9 @@ class AdmissionController extends Controller
             $this->assurance()->store($res['data']);
         }
 
-        return redirect()->route('dashboard')->with('success', 'Paiement validé avec succès');
+        return redirect()->route('dashboard')
+            ->with('success', 'Paiement validé avec succès')
+            ->with('validated_payment_id', $id);
     }
 
 

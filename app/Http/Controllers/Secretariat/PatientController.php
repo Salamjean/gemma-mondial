@@ -255,16 +255,26 @@ class PatientController extends Controller
             $isGtc = ($request->has('gratuite') && in_array($request->gratuite, ['gratuit', '1', 'on', 'true', 'oui', 'GTC', 'gtc'])) 
                 || ($request->input('is_gtc') == '1');
 
-            $prestationHopital = PrestationHospital::with('prestationService')->find($request->prestation_service_id);
-            $montantNormal = floatval($request->montant_normal ?? 0);
-            if ($montantNormal <= 0 && $prestationHopital) {
-                $montantNormal = floatval($prestationHopital->prix);
-            }
-            if ($montantNormal <= 0 && $request->filled('montant')) {
-                $montantNormal = floatval($request->montant);
-            }
+            $rawPrestations = $request->input('prestation_service_id');
+            $prestationIds = is_array($rawPrestations)
+                ? array_values(array_filter(array_map('intval', $rawPrestations)))
+                : (!empty($rawPrestations) ? [(int) $rawPrestations] : []);
+            $primaryPrestationId = $prestationIds[0] ?? null;
 
-            $admission = Admission::create([
+            $prestationsHopital = !empty($prestationIds)
+                ? PrestationHospital::with('prestationService')->whereIn('id', $prestationIds)->get()
+                : collect();
+            $prestationHopital = $prestationsHopital->first();
+
+            $totalPrixPrestations = (float) $prestationsHopital->sum(fn ($p) => floatval($p->prix ?? 0));
+            $montantNormal = $totalPrixPrestations > 0
+                ? $totalPrixPrestations
+                : floatval($request->montant_normal ?? $request->montant ?? 0);
+            $montantAPayer = $isGtc
+                ? 0
+                : ($totalPrixPrestations > 0 ? $totalPrixPrestations : floatval($request->montant ?? 0));
+
+            $admissionData = [
                 'code_admission' => codeAdmission(),
                 'date_admission' => Carbon::now()->format('Y-m-d H:i:s'),
                 'secretaire_id' => optional($secretaire)->id,
@@ -273,23 +283,27 @@ class PatientController extends Controller
                 'doctor_id' => $request->doctor_id ?? null,
                 'infirmier_id' => $request->infirmier_id ?? null,
                 'caissiere_id' => optional($caissiere)->id,
-                'prestation_hopital_id' => $request->prestation_service_id,
+                'prestation_hopital_id' => $primaryPrestationId,
                 'type_admission' => $isGtc ? 'GTC (Gratuité)' : ($request->type_admission_id ?? 'Admission'),
                 'mode_entree' => $request->mode_entree,
-                'montant' => $isGtc ? 0 : ($request->montant ?? 0),
+                'montant' => $montantAPayer,
                 'montant_normal' => $montantNormal,
                 'statut_paiement' => $isGtc ? 1 : 0,
                 'statut_validation' => $isGtc ? 1 : 0,
                 'date_paiement' => $isGtc ? Carbon::now()->format('Y-m-d') : null,
                 'mode_paiement' => $isGtc ? 'gtc' : null,
                 'motif_consultation' => $request->motif_consultation,
-            ]);
+            ];
+            if (\Illuminate\Support\Facades\Schema::hasColumn('admissions', 'prestations_ids')) {
+                $admissionData['prestations_ids'] = $prestationIds;
+            }
+            $admission = Admission::create($admissionData);
 
             //save payment
             $payment = new Payment();
             $payment->type = 'admission';
             $payment->date = Carbon::now()->format('Y-m-d');
-            $payment->prix = $isGtc ? 0 : ($request->montant ?? 0);
+            $payment->prix = $montantAPayer;
             $payment->prix_normal = $montantNormal;
             $payment->hospital_id = $admissionHospitalId;
             $payment->admission_id = $admission->id;
@@ -307,12 +321,16 @@ class PatientController extends Controller
 
             // Audit Trail
             $patName = ($patient->user->name ?? '') . ' ' . ($patient->user->prenom ?? '');
-            $prestName = optional($prestationHopital->prestationService)->libelle ?? 'Prestation';
+            $prestName = $prestationsHopital
+                ->map(fn ($p) => optional($p->prestationService)->libelle ?? $p->description ?? 'Prestation')
+                ->filter()
+                ->implode(', ') ?: 'Prestation';
             AuditLogService::log('AFFECTATION_PATIENT', 'SECRETARIAT', "Affectation du patient {$patName} [{$patient->code_patient}] pour {$prestName} (N° Adm: {$admission->code_admission})", [
                 'admission_id' => $admission->id,
                 'patient_id' => $patient->id,
                 'type' => $admission->type_admission,
-                'montant' => $admission->montant
+                'montant' => $admission->montant,
+                'prestations_ids' => $prestationIds,
             ], null, $admissionHospitalId);
 
             // Si GTC (Gratuité Ciblée) : envoi direct à l'infirmerie sans passer à la caisse
@@ -326,7 +344,7 @@ class PatientController extends Controller
 
                 if ($isSoinsInfirmiers) {
                     $careRequest = new \App\Models\CareRequested();
-                    $careRequest->type = optional(optional($prestationHopital)->prestationService)->libelle ?? 'Soins infirmiers';
+                    $careRequest->type = $prestName ?: 'Soins infirmiers';
                     $careRequest->admission_id = $admission->id;
                     $careRequest->status = 'pending';
                     $careRequest->save();
@@ -624,13 +642,16 @@ class PatientController extends Controller
             'email' => 'nullable|email|unique:users',
             'gender' => 'required',
             'birth_date' => 'required',
-            'residence_actuelle' => 'required',
-            'lieu_de_naissance' => 'required',
+            'residence_habituelle' => 'nullable',
+            'residence_actuelle' => 'nullable',
+            'lieu_de_naissance' => 'nullable',
             'pays' => 'required',
             'autre_pays' => 'required_if:pays,autre',
             'situation_matrimoniale' => 'required',
             'type_piece' => 'required',
-            'numero_identite' => 'nullable|required_with:type_piece|unique:patients',
+            'numero_identite' => ($request->type_piece === 'Pas de pièce')
+                ? 'nullable|unique:patients,numero_identite'
+                : 'required_with:type_piece|unique:patients,numero_identite',
             'telephone' => 'required|unique:patients',
             'contact2' => 'nullable|unique:patients',
             'admission_patient' => 'required',
@@ -700,13 +721,13 @@ class PatientController extends Controller
             'no_assurance' => $request->no_assurance,
             'num_cmu' => $request->num_cmu,
             'profession' => $request->profession,
-            'lieu_de_naissance_id' => $request->lieu_de_naissance,
+            'lieu_de_naissance_id' => $request->lieu_de_naissance ?: null,
             'birth_date' => $request->birth_date,
-            'residence_habituelle_id' => $request->residence_habituelle,
-            'residence_actuelle_id' => $request->residence_actuelle,
+            'residence_habituelle_id' => $request->residence_habituelle ?: null,
+            'residence_actuelle_id' => $request->residence_actuelle ?: null,
             'contact2' => $request->contact2,
             'type_piece' => $request->type_piece,
-            'numero_identite' => $request->numero_identite,
+            'numero_identite' => $request->numero_identite ?: null,
             'img_url' => $file_path ?? null,
             'situation_matrimoniale' => $request->situation_matrimoniale,
             'ethnie' => $request->ethnie,
@@ -737,16 +758,26 @@ class PatientController extends Controller
             $isGtc = ($request->has('gratuite') && in_array($request->gratuite, ['gratuit', '1', 'on', 'true', 'oui', 'GTC', 'gtc'])) 
                 || ($request->input('is_gtc') == '1');
 
-            $prestationHopital = \App\Models\PrestationHospital::with('prestationService')->find($request->prestation_service_id);
-            $montantNormal = floatval($request->montant_normal ?? 0);
-            if ($montantNormal <= 0 && $prestationHopital) {
-                $montantNormal = floatval($prestationHopital->prix);
-            }
-            if ($montantNormal <= 0 && $request->filled('montant')) {
-                $montantNormal = floatval($request->montant);
-            }
+            $rawPrestations = $request->input('prestation_service_id');
+            $prestationIds = is_array($rawPrestations)
+                ? array_values(array_filter(array_map('intval', $rawPrestations)))
+                : (!empty($rawPrestations) ? [(int) $rawPrestations] : []);
+            $primaryPrestationId = $prestationIds[0] ?? null;
 
-            $admission = Admission::create([
+            $prestationsHopital = !empty($prestationIds)
+                ? \App\Models\PrestationHospital::with('prestationService')->whereIn('id', $prestationIds)->get()
+                : collect();
+            $prestationHopital = $prestationsHopital->first();
+
+            $totalPrixPrestations = (float) $prestationsHopital->sum(fn ($p) => floatval($p->prix ?? 0));
+            $montantNormal = $totalPrixPrestations > 0
+                ? $totalPrixPrestations
+                : floatval($request->montant_normal ?? $request->montant ?? 0);
+            $montantAPayer = $isGtc
+                ? 0
+                : ($totalPrixPrestations > 0 ? $totalPrixPrestations : floatval($request->montant ?? 0));
+
+            $admissionData = [
                 'code_admission' => codeAdmission(),
                 'date_admission' => Carbon::now()->format('Y-m-d H:i:s'),
                 'secretaire_id' => optional($secretaire)->id,
@@ -755,23 +786,27 @@ class PatientController extends Controller
                 'doctor_id' => $request->doctor_id ?? null,
                 'infirmier_id' => $request->infirmier_id ?? null,
                 'caissiere_id' => optional($caissiere)->id,
-                'prestation_hopital_id' => $request->prestation_service_id,
+                'prestation_hopital_id' => $primaryPrestationId,
                 'type_admission' => $isGtc ? 'GTC (Gratuité)' : ($request->type_admission_id ?? 'Admission'),
                 'mode_entree' => $request->mode_entree,
-                'montant' => $isGtc ? 0 : ($request->montant ?? 0),
+                'montant' => $montantAPayer,
                 'montant_normal' => $montantNormal,
                 'statut_paiement' => $isGtc ? 1 : 0,
                 'statut_validation' => $isGtc ? 1 : 0,
                 'date_paiement' => $isGtc ? Carbon::now()->format('Y-m-d') : null,
                 'mode_paiement' => $isGtc ? 'gtc' : null,
                 'motif_consultation' => $request->motif_consultation,
-            ]);
+            ];
+            if (\Illuminate\Support\Facades\Schema::hasColumn('admissions', 'prestations_ids')) {
+                $admissionData['prestations_ids'] = $prestationIds;
+            }
+            $admission = Admission::create($admissionData);
 
             // Enregistrement du paiement
             $payment = new Payment();
             $payment->type = 'admission';
             $payment->date = Carbon::now()->format('Y-m-d');
-            $payment->prix = $isGtc ? 0 : ($request->montant ?? 0);
+            $payment->prix = $montantAPayer;
             $payment->prix_normal = $montantNormal;
             $payment->hospital_id = $hospitalId;
             $payment->admission_id = $admission->id;
@@ -789,12 +824,16 @@ class PatientController extends Controller
 
             // Audit Trail
             $patName = ($patient->user->name ?? '') . ' ' . ($patient->user->prenom ?? '');
-            $prestName = optional($prestationHopital->prestationService)->libelle ?? 'Prestation';
+            $prestName = $prestationsHopital
+                ->map(fn ($p) => optional($p->prestationService)->libelle ?? $p->description ?? 'Prestation')
+                ->filter()
+                ->implode(', ') ?: 'Prestation';
             AuditLogService::log('AFFECTATION_PATIENT', 'SECRETARIAT', "Affectation directe du patient {$patName} [{$patient->code_patient}] pour {$prestName} (N° Adm: {$admission->code_admission})", [
                 'admission_id' => $admission->id,
                 'patient_id' => $patient->id,
                 'type' => $admission->type_admission,
-                'montant' => $admission->montant
+                'montant' => $admission->montant,
+                'prestations_ids' => $prestationIds,
             ], null, $hospitalId);
 
             // Si GTC (Gratuité Ciblée) : envoi direct à l'infirmerie sans passer à la caisse
@@ -808,7 +847,7 @@ class PatientController extends Controller
 
                 if ($isSoinsInfirmiers) {
                     $careRequest = new \App\Models\CareRequested();
-                    $careRequest->type = optional(optional($prestationHopital)->prestationService)->libelle ?? 'Soins infirmiers';
+                    $careRequest->type = $prestName ?: 'Soins infirmiers';
                     $careRequest->admission_id = $admission->id;
                     $careRequest->status = 'pending';
                     $careRequest->save();

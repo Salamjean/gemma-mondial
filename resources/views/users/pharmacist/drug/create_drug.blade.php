@@ -18,33 +18,83 @@
                 @php
                     $dhId = [];
                     foreach ($drugHospital as $key => $item) {
-                        if($item->status  != 1)
+                        if ($item->status != 1 && $item->drug) {
                             $dhId[$key] = $item->drug->id;
+                        }
                     }
+                    $isCustomDrug = old('custom_drug_name') ? true : false;
                 @endphp
                 <form class="form" action="{{ route('pharmacy.drug.store') }}" id="formSubmit" method="post"
                     enctype="multipart/form-data">
                     @csrf
                     <div class="box-body">
                         <div class="row">
-                            <div class="col-md-6">
+                            <div class="col-md-6" id="existing_drug_wrapper" style="{{ $isCustomDrug ? 'display:none;' : '' }}">
                                 <div class="form-group">
                                     <label for="drug_id" class="form-label">Nom du médicament<span
                                             class="text-danger fw-bold">*</span></label>
-                                    <select class="form-select select2" id="drug_id" name="drug_id" required
-                                        style="width: 100%; ">
+                                    <select class="form-select select2 @error('drug_id') is-invalid @enderror" id="drug_id" name="drug_id"
+                                        {{ $isCustomDrug ? '' : 'required' }} style="width: 100%;">
                                         <option value="">----</option>
                                         @foreach ($drugs as $item)
                                             @if (!in_array($item->id, $dhId))
-                                                <option value="{{ $item->id }}" style="text-transform:capitalize;">
+                                                <option value="{{ $item->id }}" {{ old('drug_id') == $item->id ? 'selected' : '' }} style="text-transform:capitalize;">
                                                     {{ $item->name }}</option>
                                             @endif
                                         @endforeach
                                     </select>
+                                    @error('drug_id')
+                                        <span class="invalid-feedback d-block" role="alert">
+                                            <strong>{{ $message }}</strong>
+                                        </span>
+                                    @enderror
                                 </div>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-6 d-flex align-items-center">
+                                <div class="form-check mt-3">
+                                    <input class="form-check-input" type="checkbox" id="toggle_custom_drug" {{ $isCustomDrug ? 'checked' : '' }}>
+                                    <label class="form-check-label fw-bold text-primary" for="toggle_custom_drug" style="cursor: pointer;">
+                                        <i class="fa-solid fa-plus-circle me-1"></i> Le médicament n'est pas dans la liste ? Saisir un nouveau nom
+                                    </label>
+                                </div>
                             </div>
+                        </div>
+
+                        <div class="row mt-2" id="custom_drug_wrapper" style="{{ $isCustomDrug ? '' : 'display:none;' }}">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="custom_drug_name" class="form-label">Nom du nouveau médicament<span
+                                            class="text-danger fw-bold">*</span></label>
+                                    <input type="text" id="custom_drug_name" name="custom_drug_name"
+                                        class="form-control @error('custom_drug_name') is-invalid @enderror"
+                                        value="{{ old('custom_drug_name') }}" {{ $isCustomDrug ? 'required' : '' }}
+                                        placeholder="Ex: Paracétamol 500mg">
+                                    @error('custom_drug_name')
+                                        <span class="invalid-feedback" role="alert">
+                                            <strong>{{ $message }}</strong>
+                                        </span>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label for="custom_drug_unite" class="form-label">Unité</label>
+                                    <input type="text" id="custom_drug_unite" name="custom_drug_unite"
+                                        class="form-control" value="{{ old('custom_drug_unite') }}"
+                                        placeholder="Ex: Boîte, Flacon, Plaquette">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label for="custom_drug_code" class="form-label">Code (optionnel)</label>
+                                    <input type="text" id="custom_drug_code" name="custom_drug_code"
+                                        class="form-control" value="{{ old('custom_drug_code') }}"
+                                        placeholder="Auto-généré si vide">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="price" class="form-label">Prix<span
@@ -93,6 +143,22 @@
     </div>
     <script>
         $(document).ready(function() {
+            $('#toggle_custom_drug').on('change', function() {
+                if ($(this).is(':checked')) {
+                    $('#existing_drug_wrapper').hide();
+                    $('#drug_id').prop('required', false).val('').trigger('change');
+                    $('#custom_drug_wrapper').show();
+                    $('#custom_drug_name').prop('required', true).focus();
+                } else {
+                    $('#custom_drug_wrapper').hide();
+                    $('#custom_drug_name').prop('required', false).val('');
+                    $('#custom_drug_unite').val('');
+                    $('#custom_drug_code').val('');
+                    $('#existing_drug_wrapper').show();
+                    $('#drug_id').prop('required', true);
+                }
+            });
+
             $("#formSubmit").submit(function(e) {
                 e.preventDefault();
 

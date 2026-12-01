@@ -64,7 +64,7 @@
                                             @if ($item->type == 'hospitalisation')
                                                 Hospitalisation
                                             @elseif ($item->type == 'admission')
-                                                {{ $item->admission->prestationHospital->prestationService->libelle ?? 'N/A' }}
+                                                {{ $item->admission->prestations_label ?? 'N/A' }}
                                             @else
                                                 -
                                             @endif

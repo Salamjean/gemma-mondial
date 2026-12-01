@@ -8,6 +8,7 @@ use App\Models\Hospital;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 class WaitingScreenController extends Controller
 {
@@ -48,6 +49,15 @@ class WaitingScreenController extends Controller
     }
 
     /**
+     * Clé de cache indiquant la dernière remise à vide de l'écran pour un hôpital
+     */
+    protected function getClearedAt(int $hospitalId): ?Carbon
+    {
+        $val = Cache::get("waiting_screen_cleared_at_{$hospitalId}");
+        return $val ? Carbon::parse($val) : null;
+    }
+
+    /**
      * Affichage plein écran de la salle d'attente (Session connectée)
      */
     public function screen(Request $request)
@@ -58,17 +68,26 @@ class WaitingScreenController extends Controller
         }
 
         $token = $hospital->getOrGenerateTvToken();
+        $clearedAt = $this->getClearedAt($hospital->id);
 
-        $recentCalls = PatientCall::where('hospital_id', $hospital->id)
-            ->whereDate('called_at', Carbon::today())
+        $recentCallsQuery = PatientCall::where('hospital_id', $hospital->id)
+            ->whereDate('called_at', Carbon::today());
+        if ($clearedAt) {
+            $recentCallsQuery->where('called_at', '>', $clearedAt);
+        }
+        $recentCalls = $recentCallsQuery
             ->orderByDesc('called_at')
-            ->take(6)
+            ->take(4)
             ->get();
 
         // Le patient affiché en grand est celui qui est actuellement appelé (status = calling)
-        $currentCall = PatientCall::where('hospital_id', $hospital->id)
+        $currentCallQuery = PatientCall::where('hospital_id', $hospital->id)
             ->whereDate('called_at', Carbon::today())
-            ->where('status', 'calling')
+            ->where('status', 'calling');
+        if ($clearedAt) {
+            $currentCallQuery->where('called_at', '>', $clearedAt);
+        }
+        $currentCall = $currentCallQuery
             ->orderByDesc('called_at')
             ->first();
 
@@ -87,16 +106,26 @@ class WaitingScreenController extends Controller
             abort(404, 'Écran de salle d\'attente introuvable ou lien expiré.');
         }
 
-        $recentCalls = PatientCall::where('hospital_id', $hospital->id)
-            ->whereDate('called_at', Carbon::today())
+        $clearedAt = $this->getClearedAt($hospital->id);
+
+        $recentCallsQuery = PatientCall::where('hospital_id', $hospital->id)
+            ->whereDate('called_at', Carbon::today());
+        if ($clearedAt) {
+            $recentCallsQuery->where('called_at', '>', $clearedAt);
+        }
+        $recentCalls = $recentCallsQuery
             ->orderByDesc('called_at')
-            ->take(6)
+            ->take(4)
             ->get();
 
         // Le patient affiché en grand est celui qui est actuellement appelé (status = calling)
-        $currentCall = PatientCall::where('hospital_id', $hospital->id)
+        $currentCallQuery = PatientCall::where('hospital_id', $hospital->id)
             ->whereDate('called_at', Carbon::today())
-            ->where('status', 'calling')
+            ->where('status', 'calling');
+        if ($clearedAt) {
+            $currentCallQuery->where('called_at', '>', $clearedAt);
+        }
+        $currentCall = $currentCallQuery
             ->orderByDesc('called_at')
             ->first();
 
@@ -137,26 +166,31 @@ class WaitingScreenController extends Controller
     protected function formatUpdatesResponse(Hospital $hospital, int $lastId)
     {
         $today = Carbon::today();
+        $clearedAt = $this->getClearedAt($hospital->id);
 
-        // Récupérer UNIQUEMENT les nouveaux appels survenus après lastId
+        // Récupérer UNIQUEMENT les nouveaux appels survenus après lastId (et après la dernière remise à vide)
         if ($lastId > 0) {
-            $newCalls = PatientCall::where('hospital_id', $hospital->id)
+            $newCallsQuery = PatientCall::where('hospital_id', $hospital->id)
                 ->whereDate('called_at', $today)
                 ->where('status', 'calling')
-                ->where('id', '>', $lastId)
-                ->orderBy('id', 'asc')
-                ->get();
+                ->where('id', '>', $lastId);
+            if ($clearedAt) {
+                $newCallsQuery->where('called_at', '>', $clearedAt);
+            }
+            $newCalls = $newCallsQuery->orderBy('id', 'asc')->get();
         } else {
             // Au premier chargement de la page (lastId = 0), ne pas rejouer les anciens appels passés
             $newCalls = collect([]);
         }
 
         // Dernier appel actif en cours (uniquement status calling)
-        $currentCall = PatientCall::where('hospital_id', $hospital->id)
+        $currentCallQuery = PatientCall::where('hospital_id', $hospital->id)
             ->whereDate('called_at', $today)
-            ->where('status', 'calling')
-            ->orderByDesc('called_at')
-            ->first();
+            ->where('status', 'calling');
+        if ($clearedAt) {
+            $currentCallQuery->where('called_at', '>', $clearedAt);
+        }
+        $currentCall = $currentCallQuery->orderByDesc('called_at')->first();
 
         // Dernier ID enregistré de la journée pour le suivi du polling
         $latestRecord = PatientCall::where('hospital_id', $hospital->id)
@@ -164,11 +198,15 @@ class WaitingScreenController extends Controller
             ->orderByDesc('id')
             ->first();
 
-        // Liste des 6 derniers appels du jour
-        $recentCalls = PatientCall::where('hospital_id', $hospital->id)
-            ->whereDate('called_at', $today)
+        // Liste des 4 derniers appels du jour
+        $recentCallsQuery = PatientCall::where('hospital_id', $hospital->id)
+            ->whereDate('called_at', $today);
+        if ($clearedAt) {
+            $recentCallsQuery->where('called_at', '>', $clearedAt);
+        }
+        $recentCalls = $recentCallsQuery
             ->orderByDesc('called_at')
-            ->take(6)
+            ->take(4)
             ->get()
             ->map(function ($call) {
                 return [
@@ -240,6 +278,53 @@ class WaitingScreenController extends Controller
         }
 
         return $this->createTestCallRecord($hospital, $request);
+    }
+
+    /**
+     * Remettre l'écran de salle d'attente à vide (Session connectée)
+     */
+    public function clearScreen(Request $request)
+    {
+        $hospital = $this->getHospital();
+        if (!$hospital) {
+            return response()->json(['success' => false, 'message' => 'Hôpital non trouvé.'], 403);
+        }
+
+        return $this->performClearScreen($hospital);
+    }
+
+    /**
+     * Remettre l'écran de salle d'attente à vide (Public TV via Token)
+     */
+    public function publicClearScreen(Request $request, $token)
+    {
+        $hospital = $this->getHospitalByToken($token);
+        if (!$hospital) {
+            return response()->json(['success' => false, 'message' => 'Hôpital non trouvé.'], 404);
+        }
+
+        return $this->performClearScreen($hospital);
+    }
+
+    protected function performClearScreen(Hospital $hospital)
+    {
+        // Clôturer les appels actifs sans supprimer l'historique en base
+        PatientCall::where('hospital_id', $hospital->id)
+            ->whereDate('called_at', Carbon::today())
+            ->where('status', 'calling')
+            ->update(['status' => 'completed']);
+
+        // Mémoriser l'instant de remise à vide pour masquer les appels antérieurs sur tous les écrans
+        Cache::put(
+            "waiting_screen_cleared_at_{$hospital->id}",
+            Carbon::now()->toDateTimeString(),
+            Carbon::now()->endOfDay()
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Écran remis à vide avec succès.',
+        ]);
     }
 
     /**

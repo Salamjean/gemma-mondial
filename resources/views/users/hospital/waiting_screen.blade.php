@@ -734,6 +734,9 @@
                 <button id="btnSimulateCall" class="ctrl-btn" title="Simuler un appel patient (Test)">
                     <i class="fa-solid fa-bullhorn"></i>
                 </button>
+                <button id="btnClearScreen" class="ctrl-btn" title="Mettre l'écran à vide">
+                    <i class="fa-solid fa-eraser text-danger"></i>
+                </button>
                 <button id="btnFullscreen" class="ctrl-btn" title="Plein écran (F11)">
                     <i class="fa-solid fa-expand"></i>
                 </button>
@@ -805,7 +808,7 @@
             <div class="panel-header">
                 <h3 class="panel-title">
                     <i class="fa-solid fa-clock-rotate-left text-primary"></i>
-                    <span>6 derniers appels du jour</span>
+                    <span>Derniers appels du jour</span>
                 </h3>
                 <span id="callCountBadge" class="badge bg-primary px-3 py-1.5 rounded-pill fs-12 fw-bold">
                     {{ count($recentCalls) }} appel(s)
@@ -865,10 +868,12 @@
             @if(isset($isPublic) && $isPublic)
                 const updatesUrl = "{{ route('tv.waiting_screen.updates', $token) }}";
                 const testCallUrl = "{{ route('tv.waiting_screen.test', $token) }}";
+                const clearScreenUrl = "{{ route('tv.waiting_screen.clear', $token) }}";
                 const ttsAudioUrl = "{{ route('tv.waiting_screen.tts', $token) }}";
             @else
                 const updatesUrl = "{{ route('hospital.waiting_screen.updates') }}";
                 const testCallUrl = "{{ route('hospital.waiting_screen.test') }}";
+                const clearScreenUrl = "{{ route('hospital.waiting_screen.clear') }}";
                 const ttsAudioUrl = "{{ route('hospital.waiting_screen.tts') }}";
             @endif
 
@@ -1275,7 +1280,7 @@
                 if (detailsGrid) detailsGrid.style.display = 'grid';
             }
 
-            // 5. MISE À JOUR DE LA LISTE DES DERNIERS APPELS (6 MAX)
+            // 5. MISE À JOUR DE LA LISTE DES DERNIERS APPELS (4 MAX)
             function updateRecentCallsList(calls) {
                 const list = document.getElementById('recentCallsList');
                 if (!calls || calls.length === 0) {
@@ -1289,7 +1294,7 @@
                     return;
                 }
 
-                calls = calls.slice(0, 6);
+                calls = calls.slice(0, 4);
                 document.getElementById('callCountBadge').textContent = `${calls.length} appel(s)`;
                 let html = '';
                 calls.forEach(c => {
@@ -1464,6 +1469,55 @@
                             position: 'top-end',
                             timer: 2500,
                             showConfirmButton: false
+                        });
+                    }
+                });
+            });
+
+            document.getElementById('btnClearScreen').addEventListener('click', function() {
+                Swal.fire({
+                    title: "Mettre l'écran à vide ?",
+                    text: "L'appel en cours et les derniers appels affichés seront effacés de l'écran jusqu'au prochain appel.",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc2626',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: "Oui, vider l'écran",
+                    cancelButtonText: 'Annuler'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: clearScreenUrl,
+                            type: 'POST',
+                            data: {
+                                _token: '{{ csrf_token() }}'
+                            },
+                            success: function(resp) {
+                                speechQueue = [];
+                                isSpeaking = false;
+                                if ('speechSynthesis' in window) {
+                                    window.speechSynthesis.cancel();
+                                }
+                                resetHeroDisplay();
+                                updateRecentCallsList([]);
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Écran remis à vide !',
+                                    toast: true,
+                                    position: 'top-end',
+                                    timer: 2500,
+                                    showConfirmButton: false
+                                });
+                            },
+                            error: function() {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Erreur',
+                                    text: "Impossible de vider l'écran pour le moment.",
+                                    timer: 2500,
+                                    showConfirmButton: false
+                                });
+                            }
                         });
                     }
                 });

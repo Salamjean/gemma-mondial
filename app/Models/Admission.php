@@ -33,9 +33,45 @@ class Admission extends Model
 
     protected $guarded =[];
 
+    protected $casts = [
+        'prestations_ids' => 'array',
+    ];
+
     public function prestationHospital(): BelongsTo
     {
         return $this->belongsTo(PrestationHospital::class, 'prestation_hopital_id', 'id');
+    }
+
+    /**
+     * Retourne la collection de toutes les PrestationHospital associées à cette admission.
+     */
+    public function getPrestationsCollectionAttribute()
+    {
+        $ids = $this->prestations_ids;
+        if (is_array($ids) && count($ids) > 0) {
+            return PrestationHospital::with('prestationService')->whereIn('id', $ids)->get();
+        }
+        if ($this->prestationHospital) {
+            return collect([$this->prestationHospital]);
+        }
+        return collect();
+    }
+
+    /**
+     * Retourne les libellés de toutes les prestations séparés par ", ".
+     */
+    public function getPrestationsLabelAttribute(): string
+    {
+        $prestations = $this->prestations_collection;
+        if ($prestations->isNotEmpty()) {
+            return $prestations
+                ->map(fn ($p) => optional($p->prestationService)->libelle ?? $p->description ?? 'Prestation')
+                ->filter()
+                ->implode(', ');
+        }
+        return optional(optional($this->prestationHospital)->prestationService)->libelle
+            ?? optional($this->typeExamen)->libelle
+            ?? ($this->type_admission ?? 'Consultation');
     }
 
     public function assurance(): HasOne

@@ -620,12 +620,14 @@
                                                         </div>
                                                         <div class="col-md-3 service-field-dash" id="col_prestation_dash">
                                                             <div class="form-group">
-                                                                <label for="prestation_service_id"
-                                                                    class="form-label fw-bold">Prestation de service :
+                                                                <label for="prestation_service_id_up"
+                                                                    class="form-label fw-bold">Prestation(s) de service :
                                                                     <span class="danger">*</span> </label>
-                                                                <select class="form-select"
+                                                                <select class="form-select select2"
                                                                     id="prestation_service_id_up"
-                                                                    name="prestation_service_id"> </select>
+                                                                    name="prestation_service_id[]" multiple="multiple"
+                                                                    data-placeholder="Sélectionner une ou plusieurs prestations"
+                                                                    style="width: 100%;"></select>
                                                             </div>
                                                         </div>
                                                         <div class="col-md-3 service-field-dash" id="col_infirmier_dash">
@@ -1296,22 +1298,83 @@
 
 
     $(document).ready(function() {
+        if ($.fn.select2) {
+            $('#prestation_service_id_up').select2({
+                placeholder: 'Sélectionner une ou plusieurs prestations',
+                allowClear: true,
+                width: '100%'
+            });
+        }
+
+        function updateTotalPrestationsDash() {
+            var selectedOptions = $('#prestation_service_id_up').find('option:selected');
+            var selectedIds = $('#prestation_service_id_up').val() || [];
+            if (!Array.isArray(selectedIds)) {
+                selectedIds = selectedIds ? [selectedIds] : [];
+            }
+
+            if ($('#GRU05').is(':checked')) {
+                $('#prix_up').text('0 Frs CFA (Gratuit GTC)');
+                $('#montant_up').val(0);
+                return;
+            }
+
+            if (selectedIds.length === 0) {
+                $('#prix_up').text('0 Frs CFA');
+                $('#montant_up').val(0);
+                return;
+            }
+
+            var total = 0;
+            var allHavePrice = true;
+            selectedOptions.each(function() {
+                var p = $(this).data('prix');
+                if (p === undefined || p === null || p === '') {
+                    allHavePrice = false;
+                } else {
+                    total += parseFloat(p) || 0;
+                }
+            });
+
+            if (allHavePrice) {
+                $('#prix_up').text('Prix global : ' + total.toLocaleString('fr-FR') + ' Frs CFA');
+                $('#montant_up').val(total);
+            } else {
+                $.ajax({
+                    url: "{{ route('secretariat.prix_prestation') }}",
+                    method: 'GET',
+                    data: {
+                        prestationServiceIds: selectedIds
+                    },
+                    success: function(response) {
+                        var prix = parseFloat(response.prix) || 0;
+                        $('#prix_up').text('Prix global : ' + prix.toLocaleString('fr-FR') + ' Frs CFA');
+                        $('#montant_up').val(prix);
+                    },
+                    error: function() {
+                        $('#prix_up').text('Erreur lors de la récupération du prix.');
+                    }
+                });
+            }
+        }
+
         $('#prestation_service_id_up').change(function() {
-            var prestationDoctor = $(this).val();
+            var selectedIds = $(this).val() || [];
+            if (!Array.isArray(selectedIds)) {
+                selectedIds = selectedIds ? [selectedIds] : [];
+            }
             var doctorlist = $('#doctor_id_up');
             doctorlist.empty();
             doctorlist.append('<option value="">Selectionner</option>');
-            if (prestationDoctor) {
+            if (selectedIds.length > 0) {
                 $.ajax({
-                    url: '{{ route('secretariat.doctors', ':id') }}'.replace(':id',
-                        prestationDoctor),
+                    url: '{{ route('secretariat.doctors', ':id') }}'.replace(':id', selectedIds.join(',')),
                     type: 'GET',
                     success: function(response) {
-                        //console.log(response);
                         $.each(response, function(key, prestation) {
-                            doctorlist.append('<option value="' + prestation.doctor
-                                .id + '">' + prestation.doctor.user.name +
-                                '</option>');
+                            if (prestation.doctor && prestation.doctor.user) {
+                                doctorlist.append('<option value="' + prestation.doctor.id + '">' + prestation.doctor.user.name + '</option>');
+                            }
                         });
                     },
                     error: function(xhr, status, error) {
@@ -1319,6 +1382,11 @@
                     }
                 });
             }
+            updateTotalPrestationsDash();
+        });
+
+        $('#GRU05').on('change', function() {
+            updateTotalPrestationsDash();
         });
     });
     $(document).ready(function() {
@@ -1326,7 +1394,8 @@
             var service = $(this).val();
             var prestationlist = $('#prestation_service_id_up');
             prestationlist.empty();
-            prestationlist.append('<option value="">Selectionner</option>');
+            $('#prix_up').text('0 Frs CFA');
+            $('#montant_up').val(0);
             if (service) {
                 $.ajax({
                     url: '{{ route('secretariat.prestations', ':id') }}'.replace(':id',
@@ -1334,14 +1403,24 @@
                     type: 'GET',
                     success: function(response) {
                         $.each(response, function(key, prestation) {
-                            prestationlist.append('<option value="' + prestation.id + '">' + prestation
-                                .prestation_service.libelle + '</option>');
+                            var label = (prestation.prestation_service && prestation.prestation_service.libelle)
+                                ? prestation.prestation_service.libelle
+                                : (prestation.description || 'Prestation');
+                            var prix = parseFloat(prestation.prix) || 0;
+                            prestationlist.append(
+                                '<option value="' + prestation.id + '" data-prix="' + prix + '">' +
+                                label + ' (' + prix.toLocaleString('fr-FR') + ' Frs CFA)' +
+                                '</option>'
+                            );
                         });
+                        prestationlist.trigger('change');
                     },
                     error: function(xhr, status, error) {
                         console.error(error);
                     }
                 });
+            } else {
+                prestationlist.trigger('change');
             }
         });
     });
@@ -1366,26 +1445,6 @@
                     }
                 });
             }
-        });
-    });
-    $(document).ready(function() {
-        $('#prestation_service_id_up').change(function() {
-            var prestationServiceId = $(this).val();
-            $.ajax({
-                url: "{{ route('secretariat.prix_prestation') }}",
-                method: 'GET',
-                data: {
-                    prestationServiceId: prestationServiceId
-                },
-                success: function(response) {
-                    var prix = response.prix;
-                    $('#prix_up').text('Prix : ' + prix.toFixed(2) + ' Frs CFA');
-                    $('#montant_up').val(response.prix);
-                },
-                error: function() {
-                    $('#prix_up').val('Erreur lors de la récupération du prix.');
-                }
-            });
         });
     });
 

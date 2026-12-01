@@ -237,11 +237,18 @@
                                     </td>
                                     <td class="text-center">
                                         @if ($item->status == 'success')
-                                             <a href="{{ route('cashier.payment.imprimer', $item->id) }}"
-                                                    class="btn btn-sm btn-info" data-bs-toggle="tooltip"
-                                                    data-bs-placement="bottom" title="Imprimer">
+                                            <div class="d-inline-flex gap-1">
+                                                <a href="{{ route('cashier.payment.imprimer', ['id' => $item->id, 'format' => 'thermique']) }}"
+                                                    class="btn btn-sm btn-primary" target="_blank" data-bs-toggle="tooltip"
+                                                    data-bs-placement="bottom" title="Imprimer ticket thermique (80mm)">
+                                                    <i class="fa-solid fa-receipt"></i>
+                                                </a>
+                                                <a href="{{ route('cashier.payment.imprimer', ['id' => $item->id, 'format' => 'a4']) }}"
+                                                    class="btn btn-sm btn-info" target="_blank" data-bs-toggle="tooltip"
+                                                    data-bs-placement="bottom" title="Imprimer reçu A4">
                                                     <i class="fa-solid fa-print"></i>
                                                 </a>
+                                            </div>
                                         @endif
                                     </td>
                                 </tr>
@@ -257,6 +264,60 @@
     </div>
 </div>
  --}}
+
+@if (session('validated_payment_id'))
+    @php($validatedPaymentId = session('validated_payment_id'))
+    <!-- Modal automatique d'impression du ticket de caisse après encaissement -->
+    <div class="modal fade" id="printReceiptModal" tabindex="-1" aria-labelledby="printReceiptModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-16 border-0 shadow-lg">
+                <div class="modal-header bg-success-light border-0">
+                    <h5 class="modal-title fw-bold text-success" id="printReceiptModalLabel">
+                        <i class="fa-solid fa-circle-check me-2"></i> Encaissement validé !
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body text-center py-4">
+                    <div class="mb-3">
+                        <i class="fa-solid fa-print text-primary" style="font-size: 42px;"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-2">Imprimer le ticket de caisse</h5>
+                    <p class="text-muted mb-4">
+                        Choisissez le format d'impression souhaité pour ce reçu :
+                    </p>
+                    <div class="d-grid gap-3 d-sm-flex justify-content-sm-center">
+                        <a href="{{ route('cashier.payment.imprimer', ['id' => $validatedPaymentId, 'format' => 'thermique']) }}"
+                            target="_blank"
+                            class="btn btn-primary btn-lg px-4 rounded-12 fw-bold shadow-sm print-choice-btn">
+                            <i class="fa-solid fa-receipt me-2"></i> Format Thermique (80mm)
+                        </a>
+                        <a href="{{ route('cashier.payment.imprimer', ['id' => $validatedPaymentId, 'format' => 'a4']) }}"
+                            target="_blank"
+                            class="btn btn-outline-dark btn-lg px-4 rounded-12 fw-bold shadow-sm print-choice-btn">
+                            <i class="fa-solid fa-file-pdf me-2"></i> Format A4
+                        </a>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 justify-content-center pt-0 pb-3">
+                    <button type="button" class="btn btn-light px-4 rounded-10" data-bs-dismiss="modal">
+                        Fermer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var modalEl = document.getElementById('printReceiptModal');
+            if (modalEl && typeof bootstrap !== 'undefined') {
+                var modal = new bootstrap.Modal(modalEl);
+                modal.show();
+            } else if (modalEl && typeof $ !== 'undefined' && typeof $(modalEl).modal === 'function') {
+                $(modalEl).modal('show');
+            }
+        });
+    </script>
+@endif
 
 <script>
     // Auto-actualisation du tableau de bord caissier toutes les 10 secondes

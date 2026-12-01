@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateDrugRequest;
 use App\Models\DrugHospital;
 use App\Models\Pharmacy;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class DrugController extends Controller
 {
@@ -38,11 +39,46 @@ class DrugController extends Controller
     {
         $request->validated();
 
-        $exist = DrugHospital::where('hospital_id', Auth::user()->pharmacy->hospital_id)->where('drug_id', $request->drug_id)->exists();
+        $drugId = $request->drug_id;
+
+        if ($request->filled('custom_drug_name')) {
+            $customName = trim($request->custom_drug_name);
+            $customCode = trim((string) $request->custom_drug_code);
+            $customUnite = trim((string) $request->custom_drug_unite) ?: 'Unité';
+
+            $normName = Str::lower(Str::ascii($customName));
+            $existingDrug = null;
+
+            if ($customCode !== '') {
+                $existingDrug = Drug::whereRaw('LOWER(code) = ?', [Str::lower($customCode)])->first();
+            }
+            if (!$existingDrug) {
+                $existingDrug = Drug::all()->first(
+                    fn ($d) => Str::lower(Str::ascii(trim((string) $d->name))) === $normName
+                );
+            }
+
+            if (!$existingDrug) {
+                if ($customCode === '') {
+                    do {
+                        $customCode = 'MED-' . strtoupper(Str::random(6));
+                    } while (Drug::where('code', $customCode)->exists());
+                }
+                $existingDrug = Drug::create([
+                    'code' => $customCode,
+                    'name' => $customName,
+                    'unite' => $customUnite,
+                ]);
+            }
+
+            $drugId = $existingDrug->id;
+        }
+
+        $exist = DrugHospital::where('hospital_id', Auth::user()->pharmacy->hospital_id)->where('drug_id', $drugId)->exists();
 
         if ($exist) {
 
-            $data = DrugHospital::where('hospital_id', Auth::user()->pharmacy->hospital_id)->where('drug_id', $request->drug_id)->where('status', 1)->first();
+            $data = DrugHospital::where('hospital_id', Auth::user()->pharmacy->hospital_id)->where('drug_id', $drugId)->where('status', 1)->first();
 
             if($data)
             {
@@ -61,7 +97,7 @@ class DrugController extends Controller
         try{
 
             $drug = new DrugHospital();
-            $drug -> drug_id = $request->drug_id;
+            $drug -> drug_id = $drugId;
             $drug -> hospital_id = Auth::user()->pharmacy->hospital_id;
             $drug -> pharmacy_id = Auth::user()->pharmacy->id;
             $drug -> price = $request->price;

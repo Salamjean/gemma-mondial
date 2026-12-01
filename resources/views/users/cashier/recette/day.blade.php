@@ -306,9 +306,14 @@
                                         <b>{{ number_format($item->prix, 0, ',', ' ') }} FCFA</b>
                                     </td>
                                     <td class="text-center">
-                                        <a href="{{ route('cashier.payment.imprimer', $item->id) }}" target="_blank" class="btn btn-sm btn-info" title="Imprimer le reçu">
-                                            <i class="fa-solid fa-print"></i>
-                                        </a>
+                                        <div class="d-inline-flex gap-1">
+                                            <a href="{{ route('cashier.payment.imprimer', ['id' => $item->id, 'format' => 'thermique']) }}" target="_blank" class="btn btn-sm btn-primary" title="Imprimer ticket thermique (80mm)">
+                                                <i class="fa-solid fa-receipt"></i>
+                                            </a>
+                                            <a href="{{ route('cashier.payment.imprimer', ['id' => $item->id, 'format' => 'a4']) }}" target="_blank" class="btn btn-sm btn-info" title="Imprimer reçu A4">
+                                                <i class="fa-solid fa-print"></i>
+                                            </a>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach

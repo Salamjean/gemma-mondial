@@ -166,11 +166,11 @@
                             </select>
                         </div>
                         <div class="col-12 col-sm-6 col-lg-3 service-field-col" id="col_prestation_up">
-                            <label class="form-label fw-bold text-dark fs-13">Prestation / Acte Médical <span
+                            <label class="form-label fw-bold text-dark fs-13">Prestation(s) / Acte(s) Médical(aux) <span
                                     class="text-danger">*</span></label>
-                            <select name="prestation_service_id" id="prestation_service_id"
-                                class="form-select h-45 rounded-10 fw-semibold">
-                                <option value="">-- Sélectionner un service d'abord --</option>
+                            <select name="prestation_service_id[]" id="prestation_service_id"
+                                class="form-select select2 rounded-10 fw-semibold" multiple="multiple"
+                                data-placeholder="-- Sélectionner une ou plusieurs prestations --" style="width: 100%;">
                             </select>
                         </div>
                         <div class="col-12 col-sm-6 col-lg-3 service-field-col" id="col_infirmier_up">
@@ -279,6 +279,14 @@
 
             $(document).ready(function () {
 
+                if ($.fn.select2) {
+                    $('#prestation_service_id').select2({
+                        placeholder: '-- Sélectionner une ou plusieurs prestations --',
+                        allowClear: true,
+                        width: '100%'
+                    });
+                }
+
                 // Charger la liste des services disponibles
                 $.ajax({
                     url: "{{ route('secretariat.hopitalservices') }}",
@@ -323,15 +331,19 @@
                             url: prestUrl,
                             method: 'GET',
                             success: function (response) {
-                                prestationSelect.append('<option value="">-- Sélectionner une prestation --</option>');
+                                prestationSelect.empty();
                                 if (Array.isArray(response) && response.length > 0) {
                                     $.each(response, function (key, item) {
                                         var label = (item.prestation_service && item.prestation_service.libelle) ? item.prestation_service.libelle : (item.description || 'Prestation');
-                                        prestationSelect.append('<option value="' + item.id + '" data-prix="' + (item.prix || 0) + '">' + label + '</option>');
+                                        var prix = parseFloat(item.prix) || 0;
+                                        prestationSelect.append(
+                                            '<option value="' + item.id + '" data-prix="' + prix + '">' +
+                                            label + ' (' + prix.toLocaleString('fr-FR') + ' FCFA)' +
+                                            '</option>'
+                                        );
                                     });
-                                } else {
-                                    prestationSelect.append('<option value="">Aucune prestation disponible pour ce service</option>');
                                 }
+                                prestationSelect.trigger('change');
                             }
                         });
 
@@ -365,11 +377,13 @@
                     }
                 });
 
-                // Gérer le tarif au choix de la prestation
+                // Gérer le tarif global au choix d'une ou plusieurs prestations
                 $('#prestation_service_id').change(function () {
-                    var selectedOption = $(this).find('option:selected');
-                    var prestationId = $(this).val();
-                    var prix = selectedOption.data('prix');
+                    var selectedOptions = $(this).find('option:selected');
+                    var selectedIds = $(this).val() || [];
+                    if (!Array.isArray(selectedIds)) {
+                        selectedIds = selectedIds ? [selectedIds] : [];
+                    }
 
                     if ($('#GRU05').is(':checked')) {
                         $('#prix_up').text('0 FCFA (Gratuit GTC)');
@@ -377,23 +391,37 @@
                         return;
                     }
 
-                    if (prix !== undefined && prix !== null && prix !== '') {
-                        $('#prix_up').text(prix + ' FCFA');
-                        $('#montant_up').val(prix);
-                    } else if (prestationId) {
+                    if (selectedIds.length === 0) {
+                        $('#prix_up').text('0 FCFA');
+                        $('#montant_up').val('0');
+                        return;
+                    }
+
+                    var total = 0;
+                    var allHavePrice = true;
+                    selectedOptions.each(function () {
+                        var p = $(this).data('prix');
+                        if (p === undefined || p === null || p === '') {
+                            allHavePrice = false;
+                        } else {
+                            total += parseFloat(p) || 0;
+                        }
+                    });
+
+                    if (allHavePrice) {
+                        $('#prix_up').text(total.toLocaleString('fr-FR') + ' FCFA');
+                        $('#montant_up').val(total);
+                    } else {
                         $.ajax({
                             url: "{{ route('secretariat.prix_prestation') }}",
                             method: 'GET',
-                            data: { prestationServiceId: prestationId },
+                            data: { prestationServiceIds: selectedIds },
                             success: function (response) {
-                                var pVal = response.prix || 0;
-                                $('#prix_up').text(pVal + ' FCFA');
+                                var pVal = parseFloat(response.prix) || 0;
+                                $('#prix_up').text(pVal.toLocaleString('fr-FR') + ' FCFA');
                                 $('#montant_up').val(pVal);
                             }
                         });
-                    } else {
-                        $('#prix_up').text('0 FCFA');
-                        $('#montant_up').val('0');
                     }
                 });
 
@@ -566,8 +594,8 @@
                         Swal.fire({ text: "Veuillez sélectionner un service médical.", icon: "warning", confirmButtonColor: '#005AEC' });
                         return;
                     }
-                    if (!prest) {
-                        Swal.fire({ text: "Veuillez sélectionner une prestation.", icon: "warning", confirmButtonColor: '#005AEC' });
+                    if (!prest || (Array.isArray(prest) && prest.length === 0)) {
+                        Swal.fire({ text: "Veuillez sélectionner au moins une prestation.", icon: "warning", confirmButtonColor: '#005AEC' });
                         return;
                     }
                     if (!inf) {

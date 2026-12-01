@@ -10,6 +10,9 @@ Route::middleware(['auth'])->group(function () {
 
         Route::prefix('pharmacy')->name('pharmacy.')->namespace('\App\Http\Controllers\Pharmacy')->group(function () {
 
+            Route::post('drug/import', 'DrugImportController@import')->name('drug.import');
+            Route::get('drug/import/template', 'DrugImportController@template')->name('drug.import.template');
+
             Route::resource('drug', DrugController::class);
 
             Route::prefix('payment')->name('payment.')->group(function () {

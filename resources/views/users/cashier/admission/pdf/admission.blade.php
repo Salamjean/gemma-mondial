@@ -11,11 +11,11 @@
         @if ($payment->admission->prestationHospital->prestationService->service->libelle != 'Soins infirmier')
             <div>
                 <div class="header__section">
-                    <div><img src="{{ asset('assets/uploads/ministere.jpg') }}" style="width: 100px; height:100px"
+                    <div><img src="{{ public_path('assets/uploads/ministere.jpg') }}" style="width: 100px; height:100px"
                             alt=""></div>
                     <h1>ADMISSION : {{ $payment->admission->code_admission }}</h1>
                     <div style="position: absolute; top:0; right :0;"><img
-                            src="{{ asset('assets/uploads/republique.png') }}" style="width: 100px; height:100px"
+                            src="{{ public_path('assets/uploads/republique.png') }}" style="width: 100px; height:100px"
                             alt=""></div>
                 </div>
 
@@ -74,6 +74,7 @@
                                 <h4><b>Montant payer : </b> <span class="badge-price">{{ $payment->prix_normal }}
                                     Frs
                                     CFA</span></h4>
+                            @endif
                             <h4><b>Mode de règlement : </b>
                                 @if ($payment->mode_paiement == 'mobile_money')
                                     <span>Mobile Money ({{ $payment->operateur_mobile ?? 'N/A' }}) @if($payment->reference_paiement) - Réf: {{ $payment->reference_paiement }} @endif</span>
@@ -119,11 +120,11 @@
         @else
             <div>
                 <div class="header__section">
-                    <div><img src="{{ asset('assets/uploads/ministere.jpg') }}" style="width: 100px; height:100px"
+                    <div><img src="{{ public_path('assets/uploads/ministere.jpg') }}" style="width: 100px; height:100px"
                             alt=""></div>
                     <h1>ADMISSION : {{ $payment->admission->code_admission }}</h1>
                     <div style="position: absolute; top:0; right :0;"><img
-                            src="{{ asset('assets/uploads/republique.png') }}" style="width: 100px; height:100px"
+                            src="{{ public_path('assets/uploads/republique.png') }}" style="width: 100px; height:100px"
                             alt=""></div>
                 </div>
 
@@ -230,11 +231,11 @@
     @elseif ($payment->type == 'hospitalisation')
         <div>
             <div class="header__section">
-                <div><img src="{{ asset('assets/uploads/ministere.jpg') }}" style="width: 100px; height:100px"
+                <div><img src="{{ public_path('assets/uploads/ministere.jpg') }}" style="width: 100px; height:100px"
                         alt=""></div>
                 <h1>HOSPITALISATION ( {{ dateNumberFr($payment->hospitalisation->updated_at) }} )</h1>
                 <div style="position: absolute; top:0; right :0;"><img
-                        src="{{ asset('assets/uploads/republique.png') }}" style="width: 100px; height:100px"
+                        src="{{ public_path('assets/uploads/republique.png') }}" style="width: 100px; height:100px"
                         alt=""></div>
             </div>
 
