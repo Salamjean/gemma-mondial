@@ -20,7 +20,7 @@
                 </div>
             </div>
             <div class="box-body">
-                @if ($errors->any())
+                @if (isset($errors) && $errors->any())
                     <div class="alert alert-danger alert-dismissible fade show" role="alert">
                         <ul class="mb-0">
                             @foreach ($errors->all() as $err)
@@ -110,7 +110,7 @@
 <!-- Modal d'import Excel des médicaments de la pharmacie -->
 <div class="modal fade" id="importDrugsModal" tabindex="-1" aria-labelledby="importDrugsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form class="modal-content" action="{{ route('pharmacy.drug.import') }}" method="POST"
+        <form class="modal-content" action="{{ \Illuminate\Support\Facades\Route::has('pharmacy.drug.import') ? route('pharmacy.drug.import') : url('/pharmacy/drug/import') }}" method="POST"
             enctype="multipart/form-data" id="importDrugsForm">
             @csrf
             <div class="modal-header">
@@ -138,7 +138,7 @@
                         <li><strong>Prix (FCFA)</strong> (0 si vide)</li>
                     </ol>
                     <div>Les médicaments qui ne figurent pas encore dans la liste globale sont automatiquement créés et ajoutés à la pharmacie interne de l'hôpital. Les médicaments déjà en stock verront leur quantité et leur prix mis à jour.</div>
-                    <a href="{{ route('pharmacy.drug.import.template') }}" class="d-inline-block mt-2 fw-bold">
+                    <a href="{{ \Illuminate\Support\Facades\Route::has('pharmacy.drug.import.template') ? route('pharmacy.drug.import.template') : url('/pharmacy/drug/import/template') }}" class="d-inline-block mt-2 fw-bold">
                         <i class="fa-solid fa-download me-1"></i>Télécharger le modèle Excel
                     </a>
                 </div>

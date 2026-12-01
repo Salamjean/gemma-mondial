@@ -19,7 +19,7 @@
                     </div>
                 </div>
                 <div class="box-body">
-                    @if ($errors->any())
+                    @if (isset($errors) && $errors->any())
                         <div class="alert alert-danger alert-dismissible fade show" role="alert">
                             <ul class="mb-0">
                                 @foreach ($errors->all() as $err)
@@ -102,7 +102,7 @@
     <!-- Modal d'import Excel des services et actes -->
     <div class="modal fade" id="importServicesModal" tabindex="-1" aria-labelledby="importServicesModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <form class="modal-content" action="{{ route('hospital.service.import') }}" method="POST"
+            <form class="modal-content" action="{{ \Illuminate\Support\Facades\Route::has('hospital.service.import') ? route('hospital.service.import') : url('/hospital/service/import') }}" method="POST"
                 enctype="multipart/form-data" id="importServicesForm">
                 @csrf
                 <div class="modal-header">
@@ -129,7 +129,7 @@
                             <li><strong>Description</strong> (optionnelle)</li>
                         </ol>
                         <div>Si un service possède plusieurs actes, répétez le nom du service sur chaque ligne (ou laissez la cellule Service vide pour reprendre le service précédent). Les actes déjà existants auront leur tarif mis à jour.</div>
-                        <a href="{{ route('hospital.service.import.template') }}" class="d-inline-block mt-2 fw-bold">
+                        <a href="{{ \Illuminate\Support\Facades\Route::has('hospital.service.import.template') ? route('hospital.service.import.template') : url('/hospital/service/import/template') }}" class="d-inline-block mt-2 fw-bold">
                             <i class="fa-solid fa-download me-1"></i>Télécharger le modèle Excel
                         </a>
                     </div>
