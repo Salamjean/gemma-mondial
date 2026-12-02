@@ -27,11 +27,7 @@
                                     <th class="bb-2">N°</th>
                                     <th class="bb-2">Matricule</th>
                                     <th class="bb-2">Photo</th>
-                                    @if ($agent === 'medecin')
-                                        <th class="bb-2">Chef</th>
-                                    @endif
                                     <th class="bb-2">Service</th>
-                                    <th class="bb-2">Type d'agent</th>
                                     <th class="bb-2">Nom & Prénoms</th>
                                     <th class="bb-2">Contact</th>
                                     <th class="bb-2">Disponibilité</th>
@@ -55,35 +51,7 @@
                                                     class="avatar avatar-lg rounded10" alt="Photo de profil" />
                                             @endif
                                         </td>
-                                    @if ($agent === 'medecin')
-
-                                        <td>
-                                            <a href="{{ route('hospital.doctor.chief', $item->id) }}" class=" btn-md"
-                                                data-bs-toggle="tooltip" data-bs-placement="bottom" title="Chief">
-                                                @if ($item->typeAgent?->id == 1)
-                                                    @if ($item->chief == 1)
-                                                        <i class="ti-check-box"
-                                                            style="font-size: 25px; color:rgb(255, 153, 0);"></i>
-                                                    @else
-                                                        <i class="ti-control-stop" style="font-size: 22px;"></i>
-                                                    @endif
-                                                @endif
-                                            </a>
-                                        </td>
-                                        @endif
                                         <td>{{ $item->serviceHospital?->service?->libelle ?? 'Non assigné' }}</td>
-                                        <td>
-                                            {{ $item->typeAgent?->libelle ?? 'Non défini' }}
-                                            @if ($item->type_name)
-                                                {{ $item->type_name }}
-
-                                                @if ($item->typeDoctor)
-                                                    ({{ $item->typeDoctor->label }})
-                                                @elseif ($item->type_name == 'specialiste' && $item->gyneco == 1)
-                                                    (Gynécologue)
-                                                @endif
-                                            @endif
-                                        </td>
                                         <td>
                                             {{ $item->user?->name ?? 'N/A' }}
                                         </td>

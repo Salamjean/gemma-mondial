@@ -102,7 +102,7 @@
                                     <div class="col-md-6">
                                         <div class="form-group">
                                             <label class="form-label">E-mail<span class="text-danger fw-bold">*</span></label>
-                                            <input type="email" id="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ $secretariat->user->email }}" disabled autocomplete="email" placeholder="Adresse email">
+                                            <input type="email" id="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $secretariat->user->email) }}" required autocomplete="email" placeholder="Adresse email">
                                             @error('email')
                                             <span class="invalid-feedback" role="alert">
                                                 <strong>{{ $message }}</strong>

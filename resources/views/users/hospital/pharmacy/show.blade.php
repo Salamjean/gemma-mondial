@@ -116,7 +116,7 @@
                                                     class="text-danger fw-bold">*</span></label>
                                             <input type="email" id="email" name="email"
                                                 class="form-control @error('email') is-invalid @enderror"
-                                                value="{{ $pharmacy->user->email }}" disabled autocomplete="email"
+                                                value="{{ old('email', $pharmacy->user->email) }}" required autocomplete="email"
                                                 placeholder="Adresse email">
                                             @error('email')
                                                 <span class="invalid-feedback" role="alert">

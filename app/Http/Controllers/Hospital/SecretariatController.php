@@ -103,6 +103,15 @@ class SecretariatController extends Controller
 
         //user
         $user = User::findOrFail($secretaire->user_id);
+        if ($request->filled('email')) {
+            $request->validate([
+                'email' => ['required', 'email', \Illuminate\Validation\Rule::unique('users', 'email')->ignore($user->id)],
+            ], [
+                'email.email' => 'Veuillez saisir une adresse e-mail valide.',
+                'email.unique' => 'Cette adresse e-mail est déjà utilisée par un autre compte.',
+            ]);
+            $user->email = trim($request->email);
+        }
         $user -> name = $request -> name;
         if ($request ->password)
         {
