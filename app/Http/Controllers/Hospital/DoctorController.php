@@ -101,23 +101,18 @@ class DoctorController extends Controller
 
     public function badge($id)
     {
+        $agent = Doctor::with(['user', 'hospital.localiteH', 'serviceHospital.service', 'typeAgent', 'typeDoctor'])->findOrFail($id);
 
-        $agent = Doctor::findOrFail($id);
-
-        if ($agent->img_url == null)
-            return redirect()->back()->withErrors("Veuillez ajouter une photo de l\'agent de santé");
-
-        if ($agent->hospital->img_url == null)
-            return redirect()->back()->withErrors("Veuillez ajouter un logo de l\'Hopital");
-
-        $pdf =  Pdf::loadView('users.hospital.doctor.badge', ['agent' => $agent]);
+        $pdf = Pdf::loadView('users.hospital.doctor.badge', ['agent' => $agent]);
         $pdf->setPaper('A6', 'portrait');
         $pdf->render();
+
+        $filename = 'badge-' . ($agent->matricule ?: $agent->id) . '.pdf';
 
         $response = new Response();
         $response->setContent($pdf->output());
         $response->header('Content-Type', 'application/pdf');
-        $response->header('Content-Disposition', 'inline; filename="certificat_medical_deces.pdf"');
+        $response->header('Content-Disposition', 'inline; filename="' . $filename . '"');
 
         return $response;
     }

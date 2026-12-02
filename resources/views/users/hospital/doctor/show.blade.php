@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 
 @section('content')
-    @if ($agent->typeAgent?->libelle == 'Médecin')
+    @if ($agent->type_agent_id == 1 || $agent->typeAgent?->libelle == 'Médecin')
         @if ($agent->type_name == 'specialiste')
             <div class="container-full">
                 <section class="content">
@@ -33,14 +33,14 @@
                                         <div class="col-sm-4 be-1 bs-1">
                                             <div class="description-block">
                                                 <h5 class="description-header">
-                                                    {{ $agent->typeDoctor ? $agent->typeDoctor->label : 'Gynécologue' }}
+                                                    {{ $agent->typeDoctor?->label ?? ($agent->gyneco == 1 ? 'Gynécologue' : 'Médecin') }}
                                                 </h5>
                                             </div>
                                         </div>
                                         <div class="col-sm-4">
                                             <div class="description-block">
                                                 <h5 class="description-header">
-                                                    {{ $agent->serviceHospital->service->libelle }}</h5>
+                                                    {{ $agent->serviceHospital?->service?->libelle ?? 'Non assigné' }}</h5>
                                             </div>
                                         </div>
                                     </div>
@@ -122,23 +122,18 @@
                                             </div>
                                             <div class="col-md-6">
                                                 <div class="form-group">
-                                                    <label for="type_doctor" class="form-label">Type de medecin<span
-                                                            class="text-danger fw-bold">*</span></label>
-                                                    @if ($agent->typeDoctor)
-                                                        <select class="form-select" id="type_doctor" name="type_doctor"
-                                                            required style="width: 100%;">
-                                                            @foreach ($type as $item)
-                                                                <option value="{{ $item->id }}"
-                                                                    @if ($agent->type_doctor_id == $item->id) selected @endif>
-                                                                    {{ $item->label }}
-                                                                </option>
-                                                            @endforeach
-                                                        </select>
-                                                    @else
-                                                        <input class="form-control" id="type_doctor" value="Gynécologue"
-                                                            disabled />
-                                                    @endif
-
+                                                    <label for="type_doctor" class="form-label">Spécialité / Type de médecin</label>
+                                                    <select class="form-select" id="type_doctor" name="type_doctor"
+                                                        style="width: 100%;">
+                                                        <option value="">Généraliste (aucune spécialité)</option>
+                                                        <option value="gyneco" {{ ($agent->gyneco == 1 && !$agent->type_doctor_id) ? 'selected' : '' }}>Gynécologue</option>
+                                                        @foreach ($type as $item)
+                                                            <option value="{{ $item->id }}"
+                                                                @if ($agent->type_doctor_id == $item->id) selected @endif>
+                                                                {{ $item->label }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
                                                 </div>
                                             </div>
                                             <div class="col-md-6">
@@ -416,6 +411,22 @@
                                                             <option value="{{ $item->id }}"
                                                                 @if (array_search($item->id, $idpService) !== false) selected @endif>
                                                                 {{ $item->prestationService->libelle }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label for="type_doctor_gen" class="form-label">Spécialité / Type de médecin</label>
+                                                    <select class="form-select" id="type_doctor_gen" name="type_doctor"
+                                                        style="width: 100%;">
+                                                        <option value="" {{ !$agent->type_doctor_id && $agent->gyneco != 1 ? 'selected' : '' }}>Généraliste (aucune spécialité)</option>
+                                                        <option value="gyneco" {{ ($agent->gyneco == 1 && !$agent->type_doctor_id) ? 'selected' : '' }}>Gynécologue</option>
+                                                        @foreach ($type as $item)
+                                                            <option value="{{ $item->id }}"
+                                                                @if ($agent->type_doctor_id == $item->id) selected @endif>
+                                                                {{ $item->label }}
                                                             </option>
                                                         @endforeach
                                                     </select>

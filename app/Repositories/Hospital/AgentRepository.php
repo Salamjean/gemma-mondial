@@ -177,12 +177,27 @@ class AgentRepository
          * || specialiste
          * || other
          */
-        if ($type == 'specialiste' && $doctor->gyneco == '1')
+        if ($request->has('type_doctor')) {
+            if ($request->type_doctor === 'gyneco') {
+                $doctor->type_name = 'specialiste';
+                $doctor->gyneco = 1;
+                $doctor->type_doctor_id = null;
+            } elseif (!empty($request->type_doctor)) {
+                $doctor->type_name = 'specialiste';
+                $doctor->gyneco = 0;
+                $doctor->type_doctor_id = $request->type_doctor;
+            } else {
+                $doctor->type_name = 'generaliste';
+                $doctor->gyneco = 0;
+                $doctor->type_doctor_id = null;
+            }
+        } elseif ($type == 'specialiste' && $doctor->gyneco == '1') {
             $doctor->type_doctor_id = null;
-        elseif ($type == 'specialiste')
+        } elseif ($type == 'specialiste') {
             $doctor->type_doctor_id = $request->type_doctor;
-        else
+        } else {
             $doctor->type_doctor_id = null;
+        }
 
         if ($request->hasFile('image'))
             $doctor->img_url = deleteUploadImage($request->image, 'doctor');

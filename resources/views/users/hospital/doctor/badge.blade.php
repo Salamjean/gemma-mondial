@@ -100,45 +100,60 @@
 </head>
 
 <body>
+    @php
+        $watermarkPath = public_path('assets/uploads/agent-badge.jpg');
+        $hospitalLogoPath = !empty($agent->hospital?->img_url)
+            ? public_path('assets/uploads/hospital/' . $agent->hospital->img_url)
+            : null;
+        $doctorPhotoPath = !empty($agent->img_url)
+            ? public_path('assets/uploads/doctor/' . $agent->img_url)
+            : null;
+        $defaultAvatarPath = public_path('assets/images/user2.png');
+        $resolvedDoctorPhoto = ($doctorPhotoPath && file_exists($doctorPhotoPath))
+            ? $doctorPhotoPath
+            : (file_exists($defaultAvatarPath) ? $defaultAvatarPath : null);
+    @endphp
     <div class="badge">
-        <div id="watermark">
-            <img class="img__content" src="{{ asset("assets/uploads/agent-badge.jpg") }}" />
-        </div>
-        <div class="header__section">
-            <img src="{{ asset('assets/uploads/hospital/' . $agent->hospital->img_url) }}" alt="Logo de l'hôpital"
-                class="hospital-image">
-
-        </div>
+        @if (file_exists($watermarkPath))
+            <div id="watermark">
+                <img class="img__content" src="{{ $watermarkPath }}" />
+            </div>
+        @endif
+        @if ($hospitalLogoPath && file_exists($hospitalLogoPath))
+            <div class="header__section">
+                <img src="{{ $hospitalLogoPath }}" alt="Logo de l'hôpital" class="hospital-image">
+            </div>
+        @endif
         <br>
         <br>
         <div class="doctor-info">
-            <img src="{{ asset('assets/uploads/doctor/' . $agent->img_url) }}" alt="Photo du médecin"
-                class="doctor-image">
+            @if ($resolvedDoctorPhoto)
+                <img src="{{ $resolvedDoctorPhoto }}" alt="Photo du médecin" class="doctor-image">
+            @endif
             <div class="doctor-details">
-                <div class="name">{{ $agent->user->name }}</div>
-                <div class="speciality">Matricule : {{ $agent->matricule }}</div>
-                <div class="speciality">Département : {{ $agent->serviceHospital->service->libelle }}</div>
+                <div class="name">{{ $agent->user?->name ?? 'Agent de santé' }}</div>
+                <div class="speciality">Matricule : {{ $agent->matricule ?? '-' }}</div>
+                <div class="speciality">Département : {{ $agent->serviceHospital?->service?->libelle ?? 'Non assigné' }}</div>
                 <div class="speciality">
-                    @if ($agent->typeAgent?->libelle == 'Médecin')
+                    @if ($agent->type_agent_id == 1 || $agent->typeAgent?->libelle == 'Médecin')
                         @if ($agent->type_name == 'specialiste')
-                            Spécialité : {{ $agent->typeDoctor->label }}
+                            Spécialité : {{ $agent->typeDoctor?->label ?? ($agent->gyneco == 1 ? 'Gynécologue' : 'Spécialiste') }}
                         @else
-                            Medecin Généraliste
+                            Médecin Généraliste
                         @endif
                     @else
                         Sage femme
                     @endif
                 </div>
-                <div class="contact-info">Tél. : + {{ $agent->contact }}</div>
+                <div class="contact-info">Tél. : +{{ $agent->contact ?? '-' }}</div>
             </div>
         </div>
         <br>
         <br>
         <div class="hospital-info">
-
-            <div class="hospital-name">{{ $agent->hospital->label }}</div>
-            <div class="hospital-address">{{ $agent->hospital->localite }}</div>
-            <div class="contact-info">Tél. : +{{ $agent->hospital->contact }}</div>
+            <div class="hospital-name">{{ $agent->hospital?->label ?? 'Établissement' }}</div>
+            <div class="hospital-address">{{ $agent->hospital?->localiteH?->name ?? $agent->hospital?->localite ?? '' }}</div>
+            <div class="contact-info">Tél. : +{{ $agent->hospital?->contact ?? '-' }}</div>
         </div>
     </div>
 </body>
