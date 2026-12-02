@@ -989,8 +989,11 @@ class DataController extends Controller
     public function getServices()
     {
         try {
-            // Récupérer les prestations/services disponibles pour téléconsultation
+            // Récupérer les prestations/services disponibles pour téléconsultation (hors hôpitaux DMHP)
             $prestations = \App\Models\PrestationHospital::with(['prestationService.service', 'serviceHospital.service'])
+                ->whereHas('serviceHospital.hospital', function ($hq) {
+                    $hq->where('is_ucp_fm', false)->orWhereNull('is_ucp_fm');
+                })
                 ->get()
                 ->map(function ($ph) {
                     $libelle = optional($ph->prestationService)->libelle 
@@ -1013,9 +1016,9 @@ class DataController extends Controller
                     ];
                 });
 
-            // Si aucune prestation d'hôpital n'est encore configurée, utiliser la table Services
+            // Si aucune prestation d'hôpital n'est encore configurée, utiliser la table Services (hors DMHP)
             if ($prestations->isEmpty()) {
-                $prestations = \App\Models\Service::all()->map(function ($s) {
+                $prestations = \App\Models\Service::excludingDmhpOnly()->get()->map(function ($s) {
                     return [
                         'id' => $s->id,
                         'prestation_hospital_id' => $s->id,
@@ -1040,7 +1043,10 @@ class DataController extends Controller
     {
         try {
             $query = \App\Models\Hospital::with(['localiteH', 'user'])
-                ->where('delete', 0);
+                ->where('delete', 0)
+                ->where(function ($q) {
+                    $q->where('is_ucp_fm', false)->orWhereNull('is_ucp_fm');
+                });
 
             if ($request && $request->filled('search')) {
                 $search = $request->get('search');

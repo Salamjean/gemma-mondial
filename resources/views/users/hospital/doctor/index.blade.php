@@ -60,7 +60,7 @@
                                         <td>
                                             <a href="{{ route('hospital.doctor.chief', $item->id) }}" class=" btn-md"
                                                 data-bs-toggle="tooltip" data-bs-placement="bottom" title="Chief">
-                                                @if ($item->typeAgent->id == 1)
+                                                @if ($item->typeAgent?->id == 1)
                                                     @if ($item->chief == 1)
                                                         <i class="ti-check-box"
                                                             style="font-size: 25px; color:rgb(255, 153, 0);"></i>
@@ -71,9 +71,9 @@
                                             </a>
                                         </td>
                                         @endif
-                                        <td>{{ $item->serviceHospital->service->libelle }}</td>
+                                        <td>{{ $item->serviceHospital?->service?->libelle ?? 'Non assigné' }}</td>
                                         <td>
-                                            {{ $item->typeAgent->libelle }}
+                                            {{ $item->typeAgent?->libelle ?? 'Non défini' }}
                                             @if ($item->type_name)
                                                 {{ $item->type_name }}
 
@@ -85,17 +85,17 @@
                                             @endif
                                         </td>
                                         <td>
-                                            {{ $item->user->name }}
+                                            {{ $item->user?->name ?? 'N/A' }}
                                         </td>
                                         <td>
                                             {{ $item->contact }}
                                         </td>
                                         <td>
-                                            {{ dayIndexNameString(json_decode($item->user->availability->days)) }}
+                                            {{ $item->user?->availability?->days ? dayIndexNameString(json_decode($item->user->availability->days)) : '-' }}
                                         </td>
                                         <td>
                                             <span
-                                                class="btn btn-sm btn-primary">{{ $item->created_at->format('d/m/Y H:i:s') }}</span>
+                                                class="btn btn-sm btn-primary">{{ $item->created_at?->format('d/m/Y H:i:s') ?? '-' }}</span>
                                         </td>
                                         <td class="text-center">
                                             @if ($item->status == 0)

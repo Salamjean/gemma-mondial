@@ -229,9 +229,13 @@ class ConsultationController extends Controller
 
         $hospitals = \App\Models\Hospital::where(function($q) {
             $q->where('delete', 0)->orWhereNull('delete');
+        })->where(function($q) {
+            $q->where('is_ucp_fm', false)->orWhereNull('is_ucp_fm');
         })->where('is_teleconsultation_active', true)->get();
         if ($hospitals->isEmpty()) {
-            $hospitals = \App\Models\Hospital::where('is_teleconsultation_active', true)->get();
+            $hospitals = \App\Models\Hospital::where(function($q) {
+                $q->where('is_ucp_fm', false)->orWhereNull('is_ucp_fm');
+            })->where('is_teleconsultation_active', true)->get();
         }
 
         $results = [];

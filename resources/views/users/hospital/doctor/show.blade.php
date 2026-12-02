@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 
 @section('content')
-    @if ($agent->typeAgent->libelle == 'Médecin')
+    @if ($agent->typeAgent?->libelle == 'Médecin')
         @if ($agent->type_name == 'specialiste')
             <div class="container-full">
                 <section class="content">

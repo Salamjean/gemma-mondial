@@ -46,6 +46,7 @@ class ServiceController extends Controller
         $alreadyAddedIds = $serviceHospital->pluck('service_id')->toArray();
 
         $servicesDisponibles = Service::whereNotIn('id', $alreadyAddedIds)
+            ->excludingDmhpOnly()
             ->orderBy("libelle")
             ->get();
 

@@ -45,13 +45,13 @@
                                         </td>
                                         <td>{{ $item->matricule }}</td>
                                         <td>
-                                            {{ $item->user->name ?? null }}
+                                            {{ $item->user?->name ?? 'N/A' }}
                                         </td>
                                         <td>
                                             {{ $item->contact }}
                                         </td>
                                         <td>
-                                            {{ dayIndexNameString(json_decode($item->user->availability->days)) }}
+                                            {{ $item->user?->availability?->days ? dayIndexNameString(json_decode($item->user->availability->days)) : '-' }}
                                         </td>
                                         <td class="text-center">
                                             @if ($item->status == 0)

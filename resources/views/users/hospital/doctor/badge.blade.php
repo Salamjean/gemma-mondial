@@ -119,7 +119,7 @@
                 <div class="speciality">Matricule : {{ $agent->matricule }}</div>
                 <div class="speciality">Département : {{ $agent->serviceHospital->service->libelle }}</div>
                 <div class="speciality">
-                    @if ($agent->typeAgent->libelle == 'Médecin')
+                    @if ($agent->typeAgent?->libelle == 'Médecin')
                         @if ($agent->type_name == 'specialiste')
                             Spécialité : {{ $agent->typeDoctor->label }}
                         @else
