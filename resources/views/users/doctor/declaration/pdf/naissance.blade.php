@@ -149,12 +149,14 @@
                 <br>
                 <div>
                     <p style="float: right;margin-right : 150px;">
-                        @if ($declaration->doctor->typeAgent->libelle == 'Médecin')
+                        @if ($declaration->doctor?->type_agent_id == 1 || $declaration->doctor?->typeAgent?->libelle == 'Médecin')
                             Le Médecin :
-                        @elseif ($declaration->doctor->typeAgent->libelle == 'Sage femme')
+                        @elseif ($declaration->doctor?->type_agent_id == 2 || $declaration->doctor?->typeAgent?->libelle == 'Sage femme')
                             La sage femme :
-                        @elseif ($declaration->doctor->typeAgent->libelle == 'Infirmier')
-                            L'infirmier' :
+                        @elseif ($declaration->doctor?->typeAgent?->libelle == 'Infirmier')
+                            L'infirmier :
+                        @else
+                            Le Médecin :
                         @endif
 
                     </p>

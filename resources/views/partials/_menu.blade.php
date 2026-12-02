@@ -106,12 +106,15 @@
                         @endif
                         <p class="mb-0">
                             @if (Illuminate\Support\Facades\Auth::user()->role_as == 'doctor')
-                                @if (Illuminate\Support\Facades\Auth::user()->doctor->typeAgent->libelle == 'Médecin')
-                                    Medécin {{ Illuminate\Support\Facades\Auth::user()->doctor->type_name }}
-                                @elseif (Illuminate\Support\Facades\Auth::user()->doctor->typeAgent->libelle == 'Sage femme')
+                                @php($doc = Illuminate\Support\Facades\Auth::user()->doctor)
+                                @if ($doc?->type_agent_id == 1 || $doc?->typeAgent?->libelle == 'Médecin')
+                                    Médecin {{ $doc?->type_name }}
+                                @elseif ($doc?->type_agent_id == 2 || $doc?->typeAgent?->libelle == 'Sage femme')
                                     Sage femme
-                                @elseif (Illuminate\Support\Facades\Auth::user()->doctor->typeAgent->libelle == 'Infirmier')
+                                @elseif ($doc?->typeAgent?->libelle == 'Infirmier')
                                     Infirmier
+                                @else
+                                    Médecin
                                 @endif
                             @elseif (Illuminate\Support\Facades\Auth::user()->role_as != 'ministere')
                                 {{ roleFr(Illuminate\Support\Facades\Auth::user()->role_as) }}

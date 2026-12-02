@@ -63,7 +63,7 @@
                     <h4><u>Medecin en Charge</u></h4>
                     <h3><strong>{{ $admission->doctor->user->name }}&nbsp;{{ $admission->doctor->user->prenom }}</strong></h3>
                     <p><strong>Matricule :</strong> {{ $admission->doctor->matricule }} &nbsp; <strong>Contact : </strong> {{ $admission->doctor->contact }}</p>
-                    <p><strong>Service :</strong> {{ $admission->prestationHospital->prestationService->libelle}}&nbsp;<strong>Type agent : </strong> {{ $admission->doctor->typeAgent->libelle }}</p>
+                    <p><strong>Service :</strong> {{ $admission->prestationHospital->prestationService->libelle}}&nbsp;<strong>Type agent : </strong> {{ $admission->doctor?->typeAgent?->libelle ?? 'Médecin' }}</p>
                     @elseif ($admission->infirmier_id)
                     <h4><u>Infirmier en Charge</u></h4>
                     <h3><strong>{{ $admission->infirmier->user->name }}&nbsp;{{ $admission->infirmier->user->prenom }}</strong></h3>

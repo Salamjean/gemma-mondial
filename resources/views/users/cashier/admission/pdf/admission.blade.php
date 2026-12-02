@@ -105,7 +105,7 @@
                             </p>
                             <p><strong>Département :</strong>
                                 {{ $payment->admission->doctor->serviceHospital->service->libelle }}&nbsp;<strong>Type
-                                    agent : </strong> {{ $payment->admission->doctor->typeAgent->libelle }}</p>
+                                    agent : </strong> {{ $payment->admission->doctor?->typeAgent?->libelle ?? 'Médecin' }}</p>
 
                         </div>
                         <br />

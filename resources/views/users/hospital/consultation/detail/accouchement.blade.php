@@ -814,7 +814,7 @@
                                         <label for="conjonctives" class="form-label"> <b>Interventions : </b>
                                         </label>
                                         <input type="text" class="form-control" id="conjonctives"
-                                            value="{{ $consultation->doctor->typeAgent->libelle }}" disabled>
+                                            value="{{ $consultation->doctor?->typeAgent?->libelle ?? 'Médecin' }}" disabled>
                                     </div>
                                 </div>
                                 <div class="col-md-12">
