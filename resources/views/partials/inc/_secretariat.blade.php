@@ -27,6 +27,11 @@
                 <i class="icon-Commit"><span class="path1"></span><span class="path2"></span></i>Historique des affectations
             </a>
         </li>
+        <li>
+            <a href="{{ \Illuminate\Support\Facades\Route::has('secretariat.payments.today') ? route('secretariat.payments.today') : url('/secretariat/paiements-du-jour') }}">
+                <i class="icon-Commit"><span class="path1"></span><span class="path2"></span></i>Paiements du jour (Caisse)
+            </a>
+        </li>
     </ul>
 </li>
 <li>

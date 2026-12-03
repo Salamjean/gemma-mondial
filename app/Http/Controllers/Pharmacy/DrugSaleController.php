@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Pharmacy;
 
 use App\Http\Controllers\Controller;
 use App\Models\CareRequested;
+use App\Models\DrugHospital;
 use App\Models\DrugSale;
 use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
 
@@ -179,20 +182,163 @@ class DrugSaleController extends Controller
         }
     }
 
-    public function payImpression($id)
+    /**
+     * Page d'encaissement direct de médicaments (sans dépendance à une ordonnance numérique du médecin).
+     */
+    public function directSale()
     {
+        $pharmacy = Auth::user()->pharmacy;
+        $drugs = DrugHospital::with('drug')
+            ->where('hospital_id', $pharmacy->hospital_id)
+            ->where('status', 0)
+            ->whereHas('drug')
+            ->get()
+            ->sortBy(fn ($item) => strtolower($item->drug->name ?? ''))
+            ->values();
 
-        $payment = DrugSale::findOrFail($id);
+        return view('users.pharmacist.sale.direct', compact('drugs'));
+    }
+
+    /**
+     * Valide un encaissement direct de médicaments choisis sur une ordonnance et décrémente le stock.
+     */
+    public function storeDirectSale(Request $request)
+    {
+        $request->validate([
+            'items' => 'required|array|min:1',
+            'items.*.drug_hospital_id' => 'required|integer',
+            'items.*.quantity' => 'required|integer|min:1',
+            'patient_name' => 'nullable|string|max:255',
+            'mode_paiement' => 'nullable|in:espece,mobile_money',
+        ], [
+            'items.required' => 'Veuillez sélectionner au moins un médicament.',
+            'items.min' => 'Veuillez sélectionner au moins un médicament.',
+        ]);
+
+        $pharmacy = Auth::user()->pharmacy;
+        $hospitalId = $pharmacy->hospital_id;
+
+        $soldItems = [];
+        $totalPrice = 0;
+
+        // 1. Vérifier la disponibilité du stock pour tous les médicaments avant toute décrémentation
+        $resolvedRows = [];
+        foreach ($request->input('items') as $entry) {
+            $dhId = (int) $entry['drug_hospital_id'];
+            $qty = (int) $entry['quantity'];
+
+            $drugHospital = DrugHospital::with('drug')
+                ->where('id', $dhId)
+                ->where('hospital_id', $hospitalId)
+                ->where('status', 0)
+                ->first();
+
+            if (!$drugHospital || !$drugHospital->drug) {
+                return back()->with('error', 'Un des médicaments sélectionnés est introuvable dans votre pharmacie.')->withInput();
+            }
+
+            if ($drugHospital->quantity < $qty) {
+                return back()->with(
+                    'error',
+                    "Stock insuffisant pour « {$drugHospital->drug->name} » (disponible : {$drugHospital->quantity}, demandé : {$qty})."
+                )->withInput();
+            }
+
+            $unitPrice = (int) ($drugHospital->price ?? 0);
+            $subtotal = $unitPrice * $qty;
+            $totalPrice += $subtotal;
+
+            $resolvedRows[] = [
+                'model' => $drugHospital,
+                'quantity' => $qty,
+                'item' => [
+                    'drug_hospital_id' => $drugHospital->id,
+                    'drug_id' => $drugHospital->drug_id,
+                    'code' => $drugHospital->drug->code ?? '',
+                    'name' => $drugHospital->drug->name ?? 'Médicament',
+                    'unite' => $drugHospital->drug->unite ?? '',
+                    'unit_price' => $unitPrice,
+                    'quantity' => $qty,
+                    'subtotal' => $subtotal,
+                ],
+            ];
+            $soldItems[] = end($resolvedRows)['item'];
+        }
+
+        try {
+            // 2. Décrémenter le stock de chaque médicament
+            foreach ($resolvedRows as $row) {
+                $dh = $row['model'];
+                $dh->quantity -= $row['quantity'];
+                $dh->save();
+            }
+
+            // 3. Enregistrer la vente
+            $saleData = [
+                'type' => 'direct',
+                'hospital_id' => $hospitalId,
+                'pharmacy_id' => $pharmacy->id,
+                'price' => $totalPrice,
+                'status' => 'success',
+            ];
+            if (Schema::hasColumn('drug_sales', 'patient_name')) {
+                $saleData['patient_name'] = trim((string) $request->input('patient_name')) ?: 'Client comptoir';
+            }
+            if (Schema::hasColumn('drug_sales', 'mode_paiement')) {
+                $saleData['mode_paiement'] = $request->input('mode_paiement', 'espece');
+            }
+            if (Schema::hasColumn('drug_sales', 'items')) {
+                $saleData['items'] = $soldItems;
+            }
+
+            $sale = DrugSale::create($saleData);
+
+            // 4. Écriture comptable automatique (si configurée)
+            try {
+                \App\Services\AccountingService::recordDrugSaleEntry($sale);
+            } catch (\Throwable $e) {
+                Log::warning('Écriture comptable vente directe pharmacie : ' . $e->getMessage());
+            }
+
+            return redirect()->route('pharmacy.payment.direct')
+                ->with('success', 'Paiement validé avec succès (' . number_format($totalPrice, 0, ',', ' ') . ' FCFA). Stock mis à jour.')
+                ->with('validated_drug_sale_id', $sale->id);
+        } catch (\Throwable $e) {
+            Log::error('Erreur vente directe pharmacie : ' . $e->getMessage());
+            return back()->with('error', 'Erreur lors de la validation du paiement : ' . $e->getMessage())->withInput();
+        }
+    }
+
+    public function payImpression(Request $request, $id)
+    {
+        $payment = DrugSale::with('pharmacy.hospital')->findOrFail($id);
         $phamarcy = Auth::user()->pharmacy;
+        $format = strtolower((string) $request->query('format', 'a4'));
 
-        $pdf = Pdf::loadView('users.pharmacist.pdf.pay', ['payment' => $payment, 'pharmacy' => $phamarcy]);
-        $pdf->setPaper('A4', 'portrait');
-        $pdf->render();
+        if ($payment->type === 'direct') {
+            $pdf = Pdf::loadView('users.pharmacist.pdf.direct_receipt', [
+                'payment' => $payment,
+                'pharmacy' => $phamarcy,
+                'isThermal' => ($format === 'thermique'),
+            ]);
+            if ($format === 'thermique') {
+                $pdf->setPaper([0, 0, 226.77, 650], 'portrait')->render();
+                $filename = "ticket-pharmacie-{$id}-" . date('dmY') . ".pdf";
+            } else {
+                $pdf->setPaper('A4', 'portrait')->render();
+                $filename = "facture-pharmacie-{$id}-" . date('dmY') . ".pdf";
+            }
+        } else {
+            $pdf = Pdf::loadView('users.pharmacist.pdf.pay', ['payment' => $payment, 'pharmacy' => $phamarcy]);
+            $pdf->setPaper('A4', 'portrait');
+            $pdf->render();
+            $filename = "payment_of_" . date('d-m-Y') . ".pdf";
+        }
 
         $response = new Response();
         $response->setContent($pdf->output());
         $response->header('Content-Type', 'application/pdf');
-        $response->header('Content-Disposition', 'inline; filename="payment_of_' . date('d-m-Y') . '.pdf"');
+        $response->header('Content-Disposition', 'inline; filename="' . $filename . '"');
 
         return $response;
     }

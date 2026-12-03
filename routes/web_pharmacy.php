@@ -17,6 +17,8 @@ Route::middleware(['auth'])->group(function () {
 
             Route::prefix('payment')->name('payment.')->group(function () {
 
+                Route::get('direct', [DrugSaleController::class, 'directSale'])->name('direct');
+                Route::post('direct', [DrugSaleController::class, 'storeDirectSale'])->name('direct.store');
                 Route::get('pending', [DrugSaleController::class, 'pending'])->name('pending');
                 Route::get('history', [DrugSaleController::class, 'history'])->name('history');
                 Route::get('show/{id}', [DrugSaleController::class, 'show'])->name('show');

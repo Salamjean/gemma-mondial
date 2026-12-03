@@ -1,4 +1,13 @@
 <li>
+    <a href="{{ \Illuminate\Support\Facades\Route::has('pharmacy.payment.direct') ? route('pharmacy.payment.direct') : url('/pharmacy/payment/direct') }}"
+        class="{{ routeActive('pharmacy.payment.direct') }}">
+        <i class="fa-solid fa-cash-register">
+            <span class="path1"></span><span class="path2"></span>
+        </i>
+        <span>Ventes</span>
+    </a>
+</li>
+<li>
     <a href="{{ route("pharmacy.drug.index") }}" class="{{ routeActive('pharmacy.drug.index') }}">
         <i class="fa-solid fa-id-card">
             <span class="path1"></span><span class="path2"></span>

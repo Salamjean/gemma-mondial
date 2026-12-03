@@ -270,9 +270,31 @@ class PatientController extends Controller
             $montantNormal = $totalPrixPrestations > 0
                 ? $totalPrixPrestations
                 : floatval($request->montant_normal ?? $request->montant ?? 0);
-            $montantAPayer = $isGtc
-                ? 0
-                : ($totalPrixPrestations > 0 ? $totalPrixPrestations : floatval($request->montant ?? 0));
+
+            $typeAssurance = null;
+            $assuranceRate = 0.0;
+            $partAssurance = 0.0;
+            $noAssuranceInput = trim((string) ($request->input('no_assurance_admission') ?? $request->input('no_assurance') ?? ''));
+
+            if ($isGtc) {
+                $montantAPayer = 0;
+            } elseif ($request->input('statut_assurance') === 'assure' && $request->filled('type_assurance_id')) {
+                $typeAssurance = \App\Models\TypeAssurance::find($request->input('type_assurance_id'));
+                if ($typeAssurance) {
+                    $assuranceRate = floatval($typeAssurance->reduction ?? 0);
+                    if ($assuranceRate > 1) {
+                        $assuranceRate = $assuranceRate / 100;
+                    }
+                    $partAssurance = round($montantNormal * $assuranceRate);
+                    $montantAPayer = max(0, $montantNormal - $partAssurance);
+                } else {
+                    $montantAPayer = $montantNormal;
+                }
+            } elseif ($request->filled('montant_reduit') && is_numeric($request->input('montant_reduit')) && floatval($request->input('montant_reduit')) >= 0) {
+                $montantAPayer = floatval($request->input('montant_reduit'));
+            } else {
+                $montantAPayer = $montantNormal;
+            }
 
             $admissionData = [
                 'code_admission' => codeAdmission(),
@@ -284,6 +306,7 @@ class PatientController extends Controller
                 'infirmier_id' => $request->infirmier_id ?? null,
                 'caissiere_id' => optional($caissiere)->id,
                 'prestation_hopital_id' => $primaryPrestationId,
+                'type_assurance_id' => $typeAssurance ? $typeAssurance->id : null,
                 'type_admission' => $isGtc ? 'GTC (Gratuité)' : ($request->type_admission_id ?? 'Admission'),
                 'mode_entree' => $request->mode_entree,
                 'montant' => $montantAPayer,
@@ -305,6 +328,10 @@ class PatientController extends Controller
             $payment->date = Carbon::now()->format('Y-m-d');
             $payment->prix = $montantAPayer;
             $payment->prix_normal = $montantNormal;
+            $payment->type_assurance_id = $typeAssurance ? $typeAssurance->id : null;
+            if ($typeAssurance && $noAssuranceInput !== '') {
+                $payment->no_assurance = $noAssuranceInput;
+            }
             $payment->hospital_id = $admissionHospitalId;
             $payment->admission_id = $admission->id;
             $payment->status = $isGtc ? 'success' : 'pending';
@@ -318,6 +345,21 @@ class PatientController extends Controller
                 }
             }
             $payment->save();
+
+            if ($typeAssurance) {
+                $assurance = new \App\Models\Assurance();
+                $assurance->reference = 'AS' . rand(10000000, 99999999);
+                $assurance->date = Carbon::now()->format('Y-m-d');
+                $assurance->type_assurance_id = $typeAssurance->id;
+                $assurance->type = 'admission';
+                $assurance->patient_id = $patient->id;
+                $assurance->caissiere_id = $payment->caissiere_id ?? 0;
+                $assurance->hospital_id = $admissionHospitalId;
+                $assurance->payment_id = $payment->id;
+                $assurance->percent = $assuranceRate;
+                $assurance->prix = $partAssurance;
+                $assurance->save();
+            }
 
             // Audit Trail
             $patName = ($patient->user->name ?? '') . ' ' . ($patient->user->prenom ?? '');
@@ -773,9 +815,31 @@ class PatientController extends Controller
             $montantNormal = $totalPrixPrestations > 0
                 ? $totalPrixPrestations
                 : floatval($request->montant_normal ?? $request->montant ?? 0);
-            $montantAPayer = $isGtc
-                ? 0
-                : ($totalPrixPrestations > 0 ? $totalPrixPrestations : floatval($request->montant ?? 0));
+
+            $typeAssurance = null;
+            $assuranceRate = 0.0;
+            $partAssurance = 0.0;
+            $noAssuranceInput = trim((string) ($request->input('no_assurance_admission') ?? $request->input('no_assurance') ?? ''));
+
+            if ($isGtc) {
+                $montantAPayer = 0;
+            } elseif ($request->input('statut_assurance') === 'assure' && $request->filled('type_assurance_id')) {
+                $typeAssurance = \App\Models\TypeAssurance::find($request->input('type_assurance_id'));
+                if ($typeAssurance) {
+                    $assuranceRate = floatval($typeAssurance->reduction ?? 0);
+                    if ($assuranceRate > 1) {
+                        $assuranceRate = $assuranceRate / 100;
+                    }
+                    $partAssurance = round($montantNormal * $assuranceRate);
+                    $montantAPayer = max(0, $montantNormal - $partAssurance);
+                } else {
+                    $montantAPayer = $montantNormal;
+                }
+            } elseif ($request->filled('montant_reduit') && is_numeric($request->input('montant_reduit')) && floatval($request->input('montant_reduit')) >= 0) {
+                $montantAPayer = floatval($request->input('montant_reduit'));
+            } else {
+                $montantAPayer = $montantNormal;
+            }
 
             $admissionData = [
                 'code_admission' => codeAdmission(),
@@ -787,6 +851,7 @@ class PatientController extends Controller
                 'infirmier_id' => $request->infirmier_id ?? null,
                 'caissiere_id' => optional($caissiere)->id,
                 'prestation_hopital_id' => $primaryPrestationId,
+                'type_assurance_id' => $typeAssurance ? $typeAssurance->id : null,
                 'type_admission' => $isGtc ? 'GTC (Gratuité)' : ($request->type_admission_id ?? 'Admission'),
                 'mode_entree' => $request->mode_entree,
                 'montant' => $montantAPayer,
@@ -808,6 +873,10 @@ class PatientController extends Controller
             $payment->date = Carbon::now()->format('Y-m-d');
             $payment->prix = $montantAPayer;
             $payment->prix_normal = $montantNormal;
+            $payment->type_assurance_id = $typeAssurance ? $typeAssurance->id : null;
+            if ($typeAssurance && $noAssuranceInput !== '') {
+                $payment->no_assurance = $noAssuranceInput;
+            }
             $payment->hospital_id = $hospitalId;
             $payment->admission_id = $admission->id;
             $payment->status = $isGtc ? 'success' : 'pending';
@@ -821,6 +890,21 @@ class PatientController extends Controller
                 }
             }
             $payment->save();
+
+            if ($typeAssurance) {
+                $assurance = new \App\Models\Assurance();
+                $assurance->reference = 'AS' . rand(10000000, 99999999);
+                $assurance->date = Carbon::now()->format('Y-m-d');
+                $assurance->type_assurance_id = $typeAssurance->id;
+                $assurance->type = 'admission';
+                $assurance->patient_id = $patient->id;
+                $assurance->caissiere_id = $payment->caissiere_id ?? 0;
+                $assurance->hospital_id = $hospitalId;
+                $assurance->payment_id = $payment->id;
+                $assurance->percent = $assuranceRate;
+                $assurance->prix = $partAssurance;
+                $assurance->save();
+            }
 
             // Audit Trail
             $patName = ($patient->user->name ?? '') . ' ' . ($patient->user->prenom ?? '');

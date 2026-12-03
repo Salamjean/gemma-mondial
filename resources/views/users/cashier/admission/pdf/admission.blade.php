@@ -71,7 +71,7 @@
                                     Frs
                                     CFA</span></h4>
                             @else
-                                <h4><b>Montant payer : </b> <span class="badge-price">{{ $payment->prix_normal }}
+                                <h4><b>Montant payer : </b> <span class="badge-price">{{ $payment->prix }}
                                     Frs
                                     CFA</span></h4>
                             @endif
@@ -182,7 +182,7 @@
                                     Frs
                                     CFA</span></h4>
                             @else
-                                <h4><b>Montant payer : </b> <span class="badge-price">{{ $payment->prix_normal }}
+                                <h4><b>Montant payer : </b> <span class="badge-price">{{ $payment->prix }}
                                     Frs
                                     CFA</span></h4>
                             @endif
@@ -294,7 +294,7 @@
                                     Frs
                                     CFA</span></h4>
                             @else
-                                <h4><b>Montant payer : </b> <span class="badge-price">{{ $payment->prix_normal }}
+                                <h4><b>Montant payer : </b> <span class="badge-price">{{ $payment->prix }}
                                     Frs
                                     CFA</span></h4>
                             @endif

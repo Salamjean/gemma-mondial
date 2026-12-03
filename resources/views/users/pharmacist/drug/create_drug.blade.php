@@ -99,7 +99,7 @@
                                 <div class="form-group">
                                     <label for="price" class="form-label">Prix<span
                                             class="text-danger fw-bold">*</span></label>
-                                    <input type="number" id="price" name="price"
+                                    <input type="number" min="0" step="any" id="price" name="price"
                                         class="form-control @error('label') is-invalid @enderror"
                                         value="{{ old('price') }}" required autocomplete="price" autofocus
                                         placeholder="Prix">

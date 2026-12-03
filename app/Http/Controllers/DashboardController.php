@@ -183,13 +183,33 @@ class DashboardController extends Controller
         if ($this->userAuth()['user']['role_as'] == 'pharmacy') {
 
             $hospitalId = Auth::user()->pharmacy->hospital_id;
-            $sum = DrugSale::where('pharmacy_id', Auth::user()->pharmacy->id)->whereDate('created_at', date('Y-m-d'))->where('status', 'success')->sum('price');
-            $payments_pending = DrugSale::whereDate('created_at', date('Y-m-d'))->with('careRequested.admission.patient.user', 'hospitalisationDrugRequested')->where('status', 'pending')
-            ->where('hospital_id', $hospitalId)
-            ->get();
+            $pharmacyId = Auth::user()->pharmacy->id;
+            $sum = DrugSale::where('pharmacy_id', $pharmacyId)
+                ->whereDate('created_at', date('Y-m-d'))
+                ->where('status', 'success')
+                ->sum('price');
+            $payments_pending = DrugSale::whereDate('created_at', date('Y-m-d'))
+                ->with('careRequested.admission.patient.user', 'hospitalisationDrugRequested')
+                ->where('status', 'pending')
+                ->where('hospital_id', $hospitalId)
+                ->get();
+            $validated_today_count = DrugSale::where('hospital_id', $hospitalId)
+                ->whereDate('created_at', date('Y-m-d'))
+                ->where('status', 'success')
+                ->count();
+            $recent_sales = DrugSale::where('hospital_id', $hospitalId)
+                ->where('status', 'success')
+                ->with([
+                    'careRequested.admission.patient.user',
+                    'careRequested.admission.prestationHospital.prestationService',
+                    'ordonnance.consultation.patient.user',
+                    'hospitalisationDrugRequested.hospitalisation.consultation.patient.user',
+                ])
+                ->orderByDesc('created_at')
+                ->take(4)
+                ->get();
 
-
-            return view("dashboard.index", compact('payments_pending', 'sum'));
+            return view("dashboard.index", compact('payments_pending', 'sum', 'validated_today_count', 'recent_sales'));
         }
 
         if ($this->userAuth()['user']['role_as'] == 'infirmier') {

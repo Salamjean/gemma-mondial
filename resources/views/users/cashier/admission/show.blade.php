@@ -200,84 +200,13 @@
                                 @method('PUT')
 
                                 <!-- Inputs cachés pour le formulaire -->
-                                <input type="hidden" name="assure" id="input_assure" value="0">
                                 <input type="hidden" name="mode_paiement" id="input_mode_paiement" value="espece">
 
-                                <!-- SECTION 1 : COUVERTURE ASSURANCE -->
+                                <!-- SECTION 1 : MODE DE PAIEMENT -->
                                 <div class="form-section-block mb-25">
                                     <div class="d-flex align-items-center justify-content-between mb-12">
                                         <div class="d-flex align-items-center gap-2">
-                                            <span class="step-badge bg-primary text-white">1</span>
-                                            <span class="section-title text-dark fw-bold fs-15">Prise en charge Assurance</span>
-                                        </div>
-                                        <span class="text-muted fs-12">Le patient est-il couvert ?</span>
-                                    </div>
-
-                                    <div class="row g-3">
-                                        <!-- Option Non Assuré -->
-                                        <div class="col-sm-6 mb-2 mb-sm-0">
-                                            <div class="choice-btn is-active" id="btn_assure_non" onclick="selectAssurance(0)">
-                                                <div class="choice-btn-icon bg-secondary-light text-secondary">
-                                                    <i class="fa-solid fa-user-xmark fs-18"></i>
-                                                </div>
-                                                <div class="choice-btn-text">
-                                                    <div class="choice-title">Non Assuré(e)</div>
-                                                    <div class="choice-desc">Plein tarif (100% Patient)</div>
-                                                </div>
-                                                <div class="choice-check">
-                                                    <i class="fa-solid fa-circle-check"></i>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Option Assuré -->
-                                        <div class="col-sm-6">
-                                            <div class="choice-btn" id="btn_assure_oui" onclick="selectAssurance(1)">
-                                                <div class="choice-btn-icon bg-primary-light text-primary">
-                                                    <i class="fa-solid fa-shield-halved fs-18"></i>
-                                                </div>
-                                                <div class="choice-btn-text">
-                                                    <div class="choice-title">Assuré(e)</div>
-                                                    <div class="choice-desc">Tiers-payant / Réduction</div>
-                                                </div>
-                                                <div class="choice-check">
-                                                    <i class="fa-solid fa-circle-check"></i>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Champs déroulants Assurance -->
-                                    <div id="assureFields" class="collapsible-box p-20 rounded-16 mt-15" style="display: none;">
-                                        <div class="row g-3">
-                                            <div class="col-md-7 mb-2 mb-md-0">
-                                                <label for="type" class="form-label fw-bold text-dark fs-13 mb-1">
-                                                    Organisme d'Assurance <span class="text-danger">*</span>
-                                                </label>
-                                                <select class="form-select custom-input-field" id="type" name="type">
-                                                    <option value="" selected disabled>-- Choisir l'assurance --</option>
-                                                    @foreach ($assurances as $item)
-                                                        <option data-solde="{{ $prixInitial }}" data-info="{{ $item->reduction * 100 }}" value="{{ $item->id }}">
-                                                            {{ $item->libelle }} ({{ $item->reduction * 100 }}% pris en charge)
-                                                        </option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                            <div class="col-md-5">
-                                                <label for="no_assurance" class="form-label fw-bold text-dark fs-13 mb-1">
-                                                    N° Carte / Police <span class="text-danger">*</span>
-                                                </label>
-                                                <input type="text" class="form-control custom-input-field" id="no_assurance" name="no_assurance" placeholder="Ex: POL-849202">
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- SECTION 2 : MODE DE PAIEMENT -->
-                                <div class="form-section-block mb-25">
-                                    <div class="d-flex align-items-center justify-content-between mb-12">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="step-badge bg-success text-white">2</span>
+                                            <span class="step-badge bg-success text-white">1</span>
                                             <span class="section-title text-dark fw-bold fs-15">Mode de Règlement</span>
                                         </div>
                                         <span class="text-muted fs-12">Sélectionnez le canal de paiement</span>
@@ -385,20 +314,12 @@
                                     </div>
                                 </div>
 
-                                <!-- SECTION 3 : SYNTHÈSE TARIFAIRE & TOTAL À ENCAISSER -->
+                                <!-- SECTION 2 : MONTANT À PAYER PAR LE PATIENT -->
                                 <div class="financial-summary-box p-20 rounded-18 mb-25">
-                                    <div class="d-flex justify-content-between align-items-center mb-10 pb-10 border-bottom-dashed">
-                                        <span class="text-muted fs-13"><i class="fa-solid fa-receipt text-secondary me-1"></i> Tarif Prestation initial :</span>
-                                        <span class="fw-bold text-dark fs-14">{{ number_format($prixInitial, 0, ',', ' ') }} FCFA</span>
-                                    </div>
-                                    <div class="d-flex justify-content-between align-items-center mb-10 pb-10 border-bottom-dashed" id="row_reduction" style="display: none !important;">
-                                        <span class="text-success fs-13 fw-semibold"><i class="fa-solid fa-tag me-1"></i> Réduction Assurance (<span id="reduc_percent">0</span>%) :</span>
-                                        <span class="fw-bold text-success fs-14">- <span id="reduc_montant">0</span> FCFA</span>
-                                    </div>
-                                    <div class="d-flex justify-content-between align-items-center pt-5">
+                                    <div class="d-flex justify-content-between align-items-center">
                                         <div>
-                                            <span class="text-uppercase fw-bold fs-11 text-muted letter-spacing-1 d-block">Montant Net à Encaisser</span>
-                                            <span class="badge bg-white text-dark border px-2 py-1 fs-11 rounded-8 mt-1" id="recap_mode_label">
+                                            <span class="text-uppercase fw-bold fs-12 text-muted letter-spacing-1 d-block">Montant à payer par le patient</span>
+                                            <span class="badge bg-white text-dark border px-2 py-1 fs-11 rounded-8 mt-2" id="recap_mode_label">
                                                 <i class="fa-solid fa-money-bill-1-wave text-success me-1"></i> Paiement en Espèce
                                             </span>
                                         </div>

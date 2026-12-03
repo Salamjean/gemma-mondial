@@ -12,6 +12,10 @@ class DrugSale extends Model
 
     protected $guarded = [];
 
+    protected $casts = [
+        'items' => 'array',
+    ];
+
 
     public function ordonnance():BelongsTo
     {

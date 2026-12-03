@@ -42,11 +42,13 @@ Route::middleware(['auth'])->group(function () {
             Route::get('prestations/{service}', [SecretariatController::class, 'getPrestations'])->name('prestations');
             Route::get('infirmiers/{service}', [SecretariatController::class, 'getInfirmiers'])->name('infirmiers');
             Route::get('prix_prestation', [SecretariatController::class, 'getPrixPrestation'])->name('prix_prestation');
+Route::get('type_assurances', [SecretariatController::class, 'getTypeAssurances'])->name('type_assurances');
             Route::get('prestation_services', [SecretariatController::class, 'getPrestationServices'])->name('prestation_services');
 
             Route::get('prix_examen', [SecretariatController::class, 'getPrixExamen'])->name('prix_examen');
             Route::get('type_examens', [SecretariatController::class, 'getTypeExamens'])->name('type_examens');
             Route::get('availabilities', [SecretariatController::class, 'getAvailabilities'])->name('availabilities');
+            Route::get('paiements-du-jour', [SecretariatController::class, 'paiementsDuJour'])->name('payments.today');
 
             Route::prefix('patient')->name('patient.')->group(function () {
                 Route::get('search', [PatientController::class, 'searchPatients'])->name('search');

@@ -168,7 +168,7 @@
                 </td>
                 <td>
                     <div class="input-group">
-                        <input type="number" min="0" step="100" class="form-control" name="nouveau_acte_prix[]" value="${defaultPrix}" placeholder="Ex: 5000" required />
+                        <input type="number" min="0" step="any" class="form-control" name="nouveau_acte_prix[]" value="${defaultPrix}" placeholder="Ex: 5000" required />
                         <span class="input-group-text fs-12">FCFA</span>
                     </div>
                 </td>
@@ -216,7 +216,7 @@
                                             </td>
                                             <td>
                                                 <div class="input-group">
-                                                    <input type="number" min="0" step="100" class="form-control" name="prix[]" placeholder="Prix en FCFA" />
+                                                    <input type="number" min="0" step="any" class="form-control" name="prix[]" placeholder="Prix en FCFA" />
                                                     <span class="input-group-text fs-12">FCFA</span>
                                                 </div>
                                             </td>

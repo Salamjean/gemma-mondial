@@ -205,6 +205,18 @@ class SecretariatController extends Controller
         $prestation_services = PrestationService::where('status', 0)->get();
         return response()->json(['prestation_services' => $prestation_services]);
     }
+    public function getTypeAssurances()
+    {
+        $hospitalId = $this->getCurrentHospitalId();
+        $query = \App\Models\TypeAssurance::where('status', 0)
+            ->where(function ($q) {
+                $q->where('delete', 0)->orWhereNull('delete');
+            });
+        if ($hospitalId) {
+            $query->where('hospital_id', $hospitalId);
+        }
+        return response()->json($query->orderBy('libelle')->get());
+    }
     public function getPrixPrestation(Request $request)
     {
         $raw = $request->input('prestationServiceIds', $request->input('prestationServiceId'));
@@ -431,6 +443,57 @@ class SecretariatController extends Controller
         $residence_actuelle = SubPrefecture::get();
         return response()->json($residence_actuelle);
     }
+    public function paiementsDuJour(Request $request)
+    {
+        $hospitalId = $this->getCurrentHospitalId();
+        $selectedDate = $request->input('date', Carbon::today()->format('Y-m-d'));
+
+        try {
+            $dateObj = Carbon::parse($selectedDate);
+            $selectedDate = $dateObj->format('Y-m-d');
+        } catch (\Throwable $e) {
+            $selectedDate = Carbon::today()->format('Y-m-d');
+        }
+
+        $query = \App\Models\Payment::where('status', 'success')
+            ->where(function ($q) use ($selectedDate) {
+                $q->whereDate('date', $selectedDate)
+                  ->orWhereDate('updated_at', $selectedDate);
+            })
+            ->with([
+                'admission.patient.user',
+                'admission.prestationHospital.prestationService.service',
+                'admission.doctor.user',
+                'hospitalisation.consultation.patient.user',
+                'cashier.user',
+                'typeAssurance',
+            ])
+            ->orderByDesc('updated_at');
+
+        if ($hospitalId) {
+            $query->where('hospital_id', $hospitalId);
+        }
+
+        $payments = $query->get();
+
+        $totalEncaisse = (float) $payments->sum(fn ($p) => floatval($p->prix ?? 0));
+        $totalEspece = (float) $payments
+            ->filter(fn ($p) => ($p->mode_paiement ?? 'espece') === 'espece' || empty($p->mode_paiement))
+            ->sum(fn ($p) => floatval($p->prix ?? 0));
+        $totalMobileMoney = (float) $payments
+            ->filter(fn ($p) => $p->mode_paiement === 'mobile_money')
+            ->sum(fn ($p) => floatval($p->prix ?? 0));
+
+        return view('users.secretariat.payments.today', [
+            'title' => 'Paiements du jour (Caisse)',
+            'payments' => $payments,
+            'selectedDate' => $selectedDate,
+            'totalEncaisse' => $totalEncaisse,
+            'totalEspece' => $totalEspece,
+            'totalMobileMoney' => $totalMobileMoney,
+        ]);
+    }
+
     public function getAvailabilities()
     {
         $hospitalId = $this->getCurrentHospitalId();

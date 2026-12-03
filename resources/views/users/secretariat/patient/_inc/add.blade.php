@@ -462,12 +462,90 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="form-group float-end">
-                                            <label for="fonction" class="form-label text-danger"> <b>Gratuité(GTC):
-                                                </b> </label>
-                                            <div class="c-inputs-stacked">
-                                                <input type="checkbox" id="GR05" value="gratuit" name="gratuite">
-                                                <label for="GR05" class="me-30">Cochez la case</label>
+
+                                        <!-- Couverture / Assuré ou Non assuré -->
+                                        <div class="p-20 bg-light rounded-10 border mt-3 mb-2">
+                                            <input type="hidden" name="montant_normal" id="montant_normal_add" value="0">
+                                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-15 border-bottom">
+                                                <label class="form-label fw-bold text-dark mb-0">
+                                                    <i class="fa-solid fa-shield-halved text-primary me-2"></i>
+                                                    Statut d'assurance du patient : <span class="danger">*</span>
+                                                </label>
+                                                <div class="d-flex flex-wrap gap-2">
+                                                    <label for="statut_assure_add" id="lbl_statut_assure_add"
+                                                        class="btn btn-primary text-white rounded-10 px-3 py-2 fw-bold d-inline-flex align-items-center gap-2 mb-0 shadow-xs"
+                                                        style="cursor: pointer;">
+                                                        <input class="d-none" type="radio" name="statut_assurance"
+                                                            id="statut_assure_add" value="assure" checked>
+                                                        <i class="fa-solid fa-circle-check" id="ico_statut_assure_add"></i>
+                                                        <span>Assuré</span>
+                                                    </label>
+                                                    <label for="statut_non_assure_add" id="lbl_statut_non_assure_add"
+                                                        class="btn btn-outline-secondary rounded-10 px-3 py-2 fw-bold d-inline-flex align-items-center gap-2 mb-0"
+                                                        style="cursor: pointer;">
+                                                        <input class="d-none" type="radio" name="statut_assurance"
+                                                            id="statut_non_assure_add" value="non_assure">
+                                                        <i class="fa-regular fa-circle" id="ico_statut_non_assure_add"></i>
+                                                        <span>Non assuré</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+
+                                            <!-- Bloc Assuré -->
+                                            <div id="bloc_assure_add" class="mt-3 pt-2 border-top">
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <label for="type_assurance_id_add" class="form-label fw-bold">
+                                                            Type d'assurance <span class="danger">*</span>
+                                                        </label>
+                                                        <select class="form-select" id="type_assurance_id_add" name="type_assurance_id">
+                                                            <option value="">-- Sélectionner une assurance --</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="no_assurance_add" class="form-label fw-bold">
+                                                            N° Carte / Police d'assurance
+                                                        </label>
+                                                        <input type="text" class="form-control" id="no_assurance_add"
+                                                            name="no_assurance_admission" placeholder="Ex: POL-123456">
+                                                    </div>
+                                                </div>
+                                                <div class="row g-2 mt-2 p-2 bg-white rounded border">
+                                                    <div class="col-md-4">
+                                                        <small class="text-muted d-block">Montant total :</small>
+                                                        <strong id="assure_total_add">0 Frs CFA</strong>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <small class="text-success d-block">Part assurance (<span id="assure_taux_add">0</span>%) :</small>
+                                                        <strong class="text-success" id="assure_part_add">- 0 Frs CFA</strong>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <small class="text-primary d-block">À payer par le patient (caisse) :</small>
+                                                        <strong class="text-danger fs-16" id="assure_net_add">0 Frs CFA</strong>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Bloc Non Assuré -->
+                                            <div id="bloc_non_assure_add" class="mt-3 pt-2 border-top" style="display: none;">
+                                                <div class="row g-3 align-items-end">
+                                                    <div class="col-md-4">
+                                                        <small class="text-muted d-block">Montant total (avant réduction) :</small>
+                                                        <div class="fw-bold fs-16 text-dark" id="non_assure_total_add">0 Frs CFA</div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <label for="montant_reduit_add" class="form-label fw-bold mb-1">
+                                                            Montant après réduction <span class="text-muted fw-normal">(optionnel)</span>
+                                                        </label>
+                                                        <input type="number" min="0" step="1" class="form-control"
+                                                            id="montant_reduit_add" name="montant_reduit"
+                                                            placeholder="Laisser vide si aucune réduction">
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <small class="text-primary d-block">Montant à payer à la caisse :</small>
+                                                        <div class="fw-bold fs-16 text-danger" id="non_assure_net_add">0 Frs CFA</div>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -689,6 +767,64 @@
             });
         }
 
+        // Charger les types d'assurance de l'hôpital
+        $.ajax({
+            url: "{{ route('secretariat.type_assurances') }}",
+            method: 'GET',
+            success: function (response) {
+                var sel = $('#type_assurance_id_add');
+                sel.empty().append('<option value="">-- Sélectionner une assurance --</option>');
+                if (Array.isArray(response)) {
+                    $.each(response, function (i, item) {
+                        var rawRed = parseFloat(item.reduction) || 0;
+                        var pct = rawRed > 1 ? rawRed : Math.round(rawRed * 100);
+                        var rate = rawRed > 1 ? (rawRed / 100) : rawRed;
+                        sel.append('<option value="' + item.id + '" data-rate="' + rate + '" data-pct="' + pct + '">' + item.libelle + ' (' + pct + '% pris en charge)</option>');
+                    });
+                }
+            }
+        });
+
+        var currentBaseTotalAdd = 0;
+
+        function applyPricingAdd(baseTotal) {
+            currentBaseTotalAdd = parseFloat(baseTotal) || 0;
+            $('#montant_normal_add').val(currentBaseTotalAdd);
+            $('#assure_total_add').text(currentBaseTotalAdd.toLocaleString('fr-FR') + ' Frs CFA');
+            $('#non_assure_total_add').text(currentBaseTotalAdd.toLocaleString('fr-FR') + ' Frs CFA');
+
+            if ($('#GR05').is(':checked')) {
+                $('#prix').text('0 Frs CFA (Gratuit GTC)');
+                $('#montant').val(0);
+                $('#assure_net_add').text('0 Frs CFA (Gratuit GTC)');
+                $('#non_assure_net_add').text('0 Frs CFA (Gratuit GTC)');
+                return;
+            }
+
+            var statut = $('input[name="statut_assurance"]:checked').val() || 'non_assure';
+            if (statut === 'assure') {
+                var opt = $('#type_assurance_id_add').find('option:selected');
+                var rate = parseFloat(opt.data('rate')) || 0;
+                var pct = parseFloat(opt.data('pct')) || 0;
+                var partAssurance = Math.round(currentBaseTotalAdd * rate);
+                var netPatient = Math.max(0, currentBaseTotalAdd - partAssurance);
+
+                $('#assure_taux_add').text(pct);
+                $('#assure_part_add').text('- ' + partAssurance.toLocaleString('fr-FR') + ' Frs CFA');
+                $('#assure_net_add').text(netPatient.toLocaleString('fr-FR') + ' Frs CFA');
+                $('#prix').text('À payer (patient) : ' + netPatient.toLocaleString('fr-FR') + ' Frs CFA');
+                $('#montant').val(netPatient);
+            } else {
+                var rawReduit = $('#montant_reduit_add').val();
+                var hasReduit = rawReduit !== '' && rawReduit !== null && !isNaN(parseFloat(rawReduit)) && parseFloat(rawReduit) >= 0;
+                var netPay = hasReduit ? parseFloat(rawReduit) : currentBaseTotalAdd;
+
+                $('#non_assure_net_add').text(netPay.toLocaleString('fr-FR') + ' Frs CFA');
+                $('#prix').text((hasReduit ? 'Montant réduit : ' : 'Prix global : ') + netPay.toLocaleString('fr-FR') + ' Frs CFA');
+                $('#montant').val(netPay);
+            }
+        }
+
         function updateTotalPrestationsAdd() {
             var selectedOptions = $('#prestation_service_id').find('option:selected');
             var selectedIds = $('#prestation_service_id').val() || [];
@@ -696,15 +832,8 @@
                 selectedIds = selectedIds ? [selectedIds] : [];
             }
 
-            if ($('#GR05').is(':checked')) {
-                $('#prix').text('0 Frs CFA (Gratuit GTC)');
-                $('#montant').val(0);
-                return;
-            }
-
             if (selectedIds.length === 0) {
-                $('#prix').text('0 Frs CFA');
-                $('#montant').val(0);
+                applyPricingAdd(0);
                 return;
             }
 
@@ -720,8 +849,7 @@
             });
 
             if (allHavePrice) {
-                $('#prix').text('Prix global : ' + total.toLocaleString('fr-FR') + ' Frs CFA');
-                $('#montant').val(total);
+                applyPricingAdd(total);
             } else {
                 $.ajax({
                     url: "{{ route('secretariat.prix_prestation') }}",
@@ -731,8 +859,7 @@
                     },
                     success: function (response) {
                         var prix = parseFloat(response.prix) || 0;
-                        $('#prix').text('Prix global : ' + prix.toLocaleString('fr-FR') + ' Frs CFA');
-                        $('#montant').val(prix);
+                        applyPricingAdd(prix);
                     },
                     error: function () {
                         $('#prix').text('Erreur lors de la récupération du prix.');
@@ -740,6 +867,36 @@
                 });
             }
         }
+
+        $('input[name="statut_assurance"]').on('change', function () {
+            if ($(this).val() === 'assure') {
+                $('#lbl_statut_assure_add').removeClass('btn-outline-primary').addClass('btn-primary text-white shadow-xs');
+                $('#ico_statut_assure_add').removeClass('fa-regular fa-circle').addClass('fa-solid fa-circle-check');
+                $('#lbl_statut_non_assure_add').removeClass('btn-primary text-white shadow-xs').addClass('btn-outline-secondary');
+                $('#ico_statut_non_assure_add').removeClass('fa-solid fa-circle-check').addClass('fa-regular fa-circle');
+                $('#bloc_assure_add').slideDown(150);
+                $('#bloc_non_assure_add').slideUp(150);
+                $('#montant_reduit_add').val('');
+            } else {
+                $('#lbl_statut_non_assure_add').removeClass('btn-outline-secondary').addClass('btn-primary text-white shadow-xs');
+                $('#ico_statut_non_assure_add').removeClass('fa-regular fa-circle').addClass('fa-solid fa-circle-check');
+                $('#lbl_statut_assure_add').removeClass('btn-primary text-white shadow-xs').addClass('btn-outline-primary');
+                $('#ico_statut_assure_add').removeClass('fa-solid fa-circle-check').addClass('fa-regular fa-circle');
+                $('#bloc_assure_add').slideUp(150);
+                $('#bloc_non_assure_add').slideDown(150);
+                $('#type_assurance_id_add').val('');
+                $('#no_assurance_add').val('');
+            }
+            applyPricingAdd(currentBaseTotalAdd);
+        });
+
+        $('#type_assurance_id_add').on('change', function () {
+            applyPricingAdd(currentBaseTotalAdd);
+        });
+
+        $('#montant_reduit_add').on('input change', function () {
+            applyPricingAdd(currentBaseTotalAdd);
+        });
 
         $('#prestation_service_id').change(function () {
             var selectedIds = $(this).val() || [];
