@@ -64,13 +64,16 @@
 <div class="row">
     {{-- TOTAL RECETTE --}}
     <div class="col-xl-3 col-md-6 col-12">
-        <div class="box bg-primary">
+        <div class="box bg-primary recette-clickable-card" role="button" data-bs-toggle="modal" data-bs-target="#modalRecetteParRubrique" title="Cliquez pour voir le détail par rubrique">
             <div class="box-body">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <p class="text-white-50 mb-1 text-uppercase fs-12">Recette Totale</p>
                         <h3 class="text-white fw-bold mb-0">{{ number_format($totalRecette, 0, ',', ' ') }} <small class="fs-13 text-white-50">FCFA</small></h3>
-                        <small class="text-white-50">{{ count($payments) }} acte(s) encaissé(s)</small>
+                        <small class="text-white-50 d-block">{{ count($payments) }} acte(s) encaissé(s)</small>
+                        <small class="text-white d-inline-block mt-1" style="font-size: 11px; opacity: 0.9;">
+                            <i class="fa-solid fa-layer-group me-1"></i>Voir par rubrique
+                        </small>
                     </div>
                     <div>
                         <i class="fa-solid fa-wallet text-white-50 fa-2x"></i>
@@ -118,13 +121,16 @@
 
     {{-- PRISE EN CHARGE ASSURANCE --}}
     <div class="col-xl-3 col-md-6 col-12">
-        <div class="box">
+        <div class="box recette-clickable-card" role="button" data-bs-toggle="modal" data-bs-target="#modalAssuranceParRubrique" title="Cliquez pour voir le détail par rubrique">
             <div class="box-body">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <p class="text-muted mb-1 text-uppercase fs-12">Prise en charge Assurance</p>
                         <h3 class="text-dark fw-bold mb-0">{{ number_format($totalPriseEnCharge, 0, ',', ' ') }} <small class="fs-13 text-muted">FCFA</small></h3>
-                        <small class="text-muted">Part couverte par assurance</small>
+                        <small class="text-muted d-block">Part couverte par assurance</small>
+                        <small class="text-warning d-inline-block mt-1 fw-semibold" style="font-size: 11px;">
+                            <i class="fa-solid fa-layer-group me-1"></i>Voir par rubrique
+                        </small>
                     </div>
                     <div>
                         <i class="fa-solid fa-shield-halved text-warning fa-2x"></i>
@@ -232,8 +238,8 @@
                                 <th class="bb-2">Heure</th>
                                 <th class="bb-2">N° Patient</th>
                                 <th class="bb-2">Nom du Patient</th>
-                                <th class="bb-2">Type</th>
-                                <th class="bb-2">Prestation / Motif</th>
+                                <th class="bb-2">Téléphone</th>
+                                <th class="bb-2">Prestation / Analyses</th>
                                 <th class="bb-2">Mode de Paiement</th>
                                 <th class="bb-2">Montant</th>
                                 <th class="bb-2 text-center">Action</th>
@@ -244,6 +250,7 @@
                                 @php
                                     $patientCode = '-';
                                     $patientName = '-';
+                                    $patientPhone = '-';
                                     $prestation = '-';
 
                                     if ($item->type == 'hospitalisation' && $item->hospitalisation) {
@@ -251,6 +258,7 @@
                                         if ($patient) {
                                             $patientCode = $patient->code_patient;
                                             $patientName = ($patient->user->name ?? '') . ' ' . ($patient->user->prenom ?? '');
+                                            $patientPhone = $patient->telephone ?: ($patient->contact ?? '-');
                                         }
                                         $prestation = $item->hospitalisation->mot_sortie ?? 'Hospitalisation';
                                     } elseif ($item->type == 'admission' && $item->admission) {
@@ -258,8 +266,9 @@
                                         if ($patient) {
                                             $patientCode = $patient->code_patient;
                                             $patientName = ($patient->user->name ?? '') . ' ' . ($patient->user->prenom ?? '');
+                                            $patientPhone = $patient->telephone ?: ($patient->contact ?? '-');
                                         }
-                                        $prestation = $item->admission->prestationHospital->prestationService->libelle ?? 'Admission';
+                                        $prestation = $item->admission->prestations_label;
                                     }
                                 @endphp
                                 <tr>
@@ -273,9 +282,7 @@
                                         <i>{{ $patientName }}</i>
                                     </td>
                                     <td>
-                                        <span class="badge {{ $item->type == 'hospitalisation' ? 'badge-warning' : 'badge-primary' }}">
-                                            {{ ucfirst($item->type ?? 'Admission') }}
-                                        </span>
+                                        {{ $patientPhone }}
                                     </td>
                                     <td>
                                         {{ $prestation }}
@@ -324,4 +331,6 @@
         </div>
     </div>
 </div>
+
+@include('partials.recette_rubriques_modals')
 @endsection

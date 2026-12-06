@@ -155,7 +155,7 @@ class ServiceController extends Controller
                 $pService->service_hospital_id = $service->id;
                 $pService->prix = 0;
                 $pService->prestation_service_id = $prestService->id;
-                $pService->description = "Consultation standard";
+                $pService->description = "Consultation Généraliste";
                 $pService->save();
             }
 

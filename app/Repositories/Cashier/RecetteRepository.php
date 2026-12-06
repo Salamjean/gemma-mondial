@@ -44,7 +44,10 @@ class RecetteRepository
             ->whereDate('created_at', $day)
             ->with([
                 'admission.patient.user',
-                'admission.prestationHospital.prestationService',
+                'admission.prestationHospital.prestationService.service',
+                'admission.doctor.serviceHospital.service',
+                'admission.typeExamen',
+                'admission.consultation.bulletinExamen.examens',
                 'hospitalisation.consultation.patient.user',
                 'typeAssurance'
             ])

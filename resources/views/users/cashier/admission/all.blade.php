@@ -26,8 +26,8 @@
                                 <tr>
                                     <th class="bb-2">Date de demande</th>
                                     <th class="bb-2">Code Patient</th>
-                                    <th class="bb-2">Type</th>
-                                    <th class="bb-2">Motif / Prestation</th>
+                                    <th class="bb-2">Téléphone</th>
+                                    <th class="bb-2">Motif / Prestations & Analyses</th>
                                     <th class="bb-2">Nom du Patient</th>
                                     <th class="bb-2">Montant</th>
                                     <th class="bb-2 text-center">Statut</th>
@@ -36,6 +36,12 @@
                             </thead>
                             <tbody>
                                 @foreach ($payments as $item)
+                                    @php
+                                        $patient = $item->type == 'hospitalisation'
+                                            ? ($item->hospitalisation?->consultation?->patient ?? null)
+                                            : ($item->admission?->patient ?? null);
+                                        $patientPhone = $patient?->telephone ?: ($patient?->contact ?? '-');
+                                    @endphp
                                     <tr>
                                         <td>
                                             @if ($item->created_at->isToday())
@@ -49,16 +55,10 @@
                                             @endif
                                         </td>
                                         <td>
-                                            @if ($item->type == 'hospitalisation')
-                                                <b>{{ $item->hospitalisation->consultation->patient->code_patient ?? 'N/A' }}</b>
-                                            @elseif ($item->type == 'admission')
-                                                <b>{{ $item->admission->patient->code_patient ?? 'N/A' }}</b>
-                                            @else
-                                                <b>-</b>
-                                            @endif
+                                            <b>{{ $patient?->code_patient ?? 'N/A' }}</b>
                                         </td>
                                         <td>
-                                            <span class="badge badge-primary text-uppercase">{{ $item->type }}</span>
+                                            {{ $patientPhone }}
                                         </td>
                                         <td>
                                             @if ($item->type == 'hospitalisation')

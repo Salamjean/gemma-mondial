@@ -49,7 +49,7 @@ class Admission extends Model
     {
         $ids = $this->prestations_ids;
         if (is_array($ids) && count($ids) > 0) {
-            return PrestationHospital::with('prestationService')->whereIn('id', $ids)->get();
+            return PrestationHospital::with('prestationService.service')->whereIn('id', $ids)->get();
         }
         if ($this->prestationHospital) {
             return collect([$this->prestationHospital]);
@@ -58,20 +58,53 @@ class Admission extends Model
     }
 
     /**
-     * Retourne les libellés de toutes les prestations séparés par ", ".
+     * Retourne les libellés de toutes les prestations et analyses séparés par ", ".
      */
     public function getPrestationsLabelAttribute(): string
     {
+        $normalize = fn (?string $text) => $text !== null
+            ? trim(str_ireplace('Consultation Standard', 'Consultation Généraliste', $text))
+            : '';
+
+        $labels = [];
         $prestations = $this->prestations_collection;
         if ($prestations->isNotEmpty()) {
-            return $prestations
-                ->map(fn ($p) => optional($p->prestationService)->libelle ?? $p->description ?? 'Prestation')
-                ->filter()
-                ->implode(', ');
+            foreach ($prestations as $p) {
+                $lbl = $normalize(optional($p->prestationService)->libelle ?? $p->description ?? 'Prestation');
+                if ($lbl !== '') {
+                    $labels[] = $lbl;
+                }
+            }
+        } else {
+            $fallback = $normalize(
+                optional(optional($this->prestationHospital)->prestationService)->libelle
+                    ?? optional($this->typeExamen)->libelle
+                    ?? ($this->type_admission ?? 'Consultation')
+            );
+            if ($fallback !== '') {
+                $labels[] = $fallback;
+            }
         }
-        return optional(optional($this->prestationHospital)->prestationService)->libelle
-            ?? optional($this->typeExamen)->libelle
-            ?? ($this->type_admission ?? 'Consultation');
+
+        // Inclure également toutes les analyses du bulletin d'examen liées à la consultation
+        $consultation = $this->relationLoaded('consultation') ? $this->consultation : null;
+        if ($consultation) {
+            $bulletin = $consultation->relationLoaded('bulletinExamen')
+                ? $consultation->bulletinExamen
+                : ($consultation->relationLoaded('examen') ? $consultation->examen : null);
+
+            if ($bulletin) {
+                $examens = $bulletin->relationLoaded('examens') ? $bulletin->examens : collect();
+                foreach ($examens as $ex) {
+                    $exClean = $normalize($ex->nature_examen ?? '');
+                    if ($exClean !== '' && !in_array($exClean, $labels, true)) {
+                        $labels[] = $exClean;
+                    }
+                }
+            }
+        }
+
+        return count($labels) > 0 ? implode(', ', $labels) : 'Consultation';
     }
 
     public function assurance(): HasOne

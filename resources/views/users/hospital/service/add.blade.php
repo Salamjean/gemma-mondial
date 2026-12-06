@@ -145,7 +145,7 @@
                 // Si aucune ligne d'acte n'est présente, en ajouter une par défaut
                 const body = document.getElementById('services__body__container');
                 if (body && body.children.length === 0) {
-                    addCustomActeRow("Consultation standard", "");
+                    addCustomActeRow("Consultation Généraliste", "");
                 }
             } else {
                 if (blocExistant) blocExistant.style.display = 'block';

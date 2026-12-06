@@ -260,7 +260,7 @@
     <!-- App -->
     <script src="{{ asset('assets/src/js/template.js') }}"></script>
     {{-- <script src="{{ asset('assets/src/js/pages/dashboard.js') }}"></script> --}}
-    <script src="{{ asset('assets/src/js/pages/data-table.js') }}"></script>
+    <script src="{{ asset('assets/src/js/pages/data-table.js') }}?v=3"></script>
     {{-- Form script  --}}
     <script src="{{ asset('assets/vendor_plugins/input-mask/jquery.inputmask.js') }}"></script>
     <script src="{{ asset('assets/vendor_plugins/input-mask/jquery.inputmask.date.extensions.js') }}"></script>

@@ -464,6 +464,9 @@ class SecretariatController extends Controller
                 'admission.patient.user',
                 'admission.prestationHospital.prestationService.service',
                 'admission.doctor.user',
+                'admission.doctor.serviceHospital.service',
+                'admission.typeExamen',
+                'admission.consultation.bulletinExamen.examens',
                 'hospitalisation.consultation.patient.user',
                 'cashier.user',
                 'typeAssurance',
@@ -477,6 +480,11 @@ class SecretariatController extends Controller
         $payments = $query->get();
 
         $totalEncaisse = (float) $payments->sum(fn ($p) => floatval($p->prix ?? 0));
+        $totalPriseEnCharge = (float) $payments->sum(function ($p) {
+            $paid = floatval($p->prix ?? 0);
+            $normal = floatval($p->prix_normal ?? $paid);
+            return max(0, $normal - $paid);
+        });
         $totalEspece = (float) $payments
             ->filter(fn ($p) => ($p->mode_paiement ?? 'espece') === 'espece' || empty($p->mode_paiement))
             ->sum(fn ($p) => floatval($p->prix ?? 0));
@@ -489,6 +497,7 @@ class SecretariatController extends Controller
             'payments' => $payments,
             'selectedDate' => $selectedDate,
             'totalEncaisse' => $totalEncaisse,
+            'totalPriseEnCharge' => $totalPriseEnCharge,
             'totalEspece' => $totalEspece,
             'totalMobileMoney' => $totalMobileMoney,
         ]);

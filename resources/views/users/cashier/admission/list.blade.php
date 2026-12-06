@@ -26,12 +26,12 @@
                             <thead class="bg-primary">
                                 <tr>
                                     <th class="bb-2">Date</th>
-                                    <th class="bb-2">Type</th>
+                                    <th class="bb-2">Téléphone</th>
                                     <th class="bb-2">N° Patient</th>
                                     <th class="bb-2">Nom du Patient</th>
                                     <th class="bb-2">Agent en charge</th>
                                     <th class="bb-2">Services</th>
-                                    <th class="bb-2">Acte médical</th>
+                                    <th class="bb-2">Acte médical / Analyses</th>
                                     <th class="bb-2">Montant</th>
                                     <th class="bb-2 text-center">Mode Paiement</th>
                                     <th class="bb-2 text-center">Status</th>
@@ -41,29 +41,39 @@
                             <tbody>
 
                                 @foreach ($payments as $item)
+                                    @php
+                                        $patient = $item->type == 'hospitalisation'
+                                            ? ($item->hospitalisation?->consultation?->patient ?? null)
+                                            : ($item->admission?->patient ?? null);
+                                        $patientPhone = $patient?->telephone ?: ($patient?->contact ?? '-');
+                                        $patientCode = $patient?->code_patient ?? '-';
+                                        $patientName = trim(($patient?->user?->name ?? '') . ' ' . ($patient?->user?->prenom ?? '')) ?: '-';
+
+                                        if ($item->type == 'hospitalisation') {
+                                            $serviceLabel = $item->hospitalisation?->consultation?->admission?->prestationHospital?->prestationService?->service?->libelle ?? 'Hospitalisation';
+                                            $actesLabel = $item->hospitalisation?->mot_sortie ?: 'Hospitalisation';
+                                        } elseif ($item->type == 'admission' && $item->admission) {
+                                            $servicesList = $item->admission->prestations_collection
+                                                ->map(fn ($p) => $p->prestationService?->service?->libelle)
+                                                ->filter()
+                                                ->unique()
+                                                ->implode(', ');
+                                            $serviceLabel = $servicesList ?: ($item->admission->prestationHospital?->prestationService?->service?->libelle ?? 'Consultations');
+                                            $actesLabel = $item->admission->prestations_label;
+                                        } else {
+                                            $serviceLabel = '-';
+                                            $actesLabel = '-';
+                                        }
+                                    @endphp
                                     <tr>
                                         <td><b>{{ dateNumberFr($item->created_at) }}</b></td>
-                                        <td>{{ $item->type }}</td>
+                                        <td>{{ $patientPhone }}</td>
+                                        <td><b>{{ $patientCode }}</b></td>
+                                        <td><i>{{ $patientName }}</i></td>
                                         <td>
                                             @if ($item->type == 'hospitalisation')
-                                                <b>{{ $item->hospitalisation->consultation->patient->code_patient }}</b>
-                                            @elseif ($item->type == 'admission')
-                                                <b>{{ $item->admission->patient->code_patient }}</b>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            @if ($item->type == 'hospitalisation')
-                                                <i>{{ $item->hospitalisation->consultation->patient->user->name }}&nbsp;
-                                                    {{ $item->hospitalisation->consultation->patient->user->prenom }}</i>
-                                            @elseif ($item->type == 'admission')
-                                                <i>{{ $item->admission->patient->user->name }}&nbsp;
-                                                    {{ $item->admission->patient->user->prenom }}</i>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            @if ($item->type == 'hospitalisation')
-                                                <span class="fw-semibold text-primary"><i class="fa fa-user-md me-1"></i>Dr. {{ $item->hospitalisation->consultation->doctor->user->name ?? '' }} {{ $item->hospitalisation->consultation->doctor->user->prenom ?? '' }}</span>
-                                            @elseif ($item->type == 'admission')
+                                                <span class="fw-semibold text-primary"><i class="fa fa-user-md me-1"></i>Dr. {{ $item->hospitalisation?->consultation?->doctor?->user?->name ?? '' }} {{ $item->hospitalisation?->consultation?->doctor?->user?->prenom ?? '' }}</span>
+                                            @elseif ($item->type == 'admission' && $item->admission)
                                                 @if ($item->admission->doctor && $item->admission->infirmier)
                                                     <div><span class="fw-semibold text-primary"><i class="fa fa-user-md me-1"></i>Dr. {{ $item->admission->doctor->user->name ?? '' }} {{ $item->admission->doctor->user->prenom ?? '' }}</span></div>
                                                     <div class="mt-1"><span class="fw-semibold text-info"><i class="fa fa-user-nurse me-1"></i>Inf. {{ $item->admission->infirmier->user->name ?? '' }} {{ $item->admission->infirmier->user->prenom ?? '' }}</span></div>
@@ -74,28 +84,21 @@
                                                 @else
                                                     <i class="text-muted">Non assigné</i>
                                                 @endif
+                                            @else
+                                                <i class="text-muted">-</i>
                                             @endif
                                         </td>
 
                                         <td>
-                                            <span class="badge badge-primary">
-                                                @if ($item->type == 'hospitalisation')
-                                                    Hospitalisation
-                                                @elseif ($item->type == 'admission')
-                                                    {{ $item->admission->prestations_label ?? 'N/A' }}
-                                                @endif
-                                            </span>
+                                            <span class="badge badge-primary">{{ $serviceLabel }}</span>
                                         </td>
                                         <td>
-                                            @if ($item->type == 'hospitalisation')
-                                                {{ $item->hospitalisation->consultation->admission->prestationHospital->prestationService->service->libelle }}
-                                            @elseif ($item->type == 'admission')
-                                                {{ $item->admission->prestationHospital->prestationService->service->libelle }}
-                                            @endif
+                                            {{ $actesLabel }}
                                         </td>
 
-                                        <td class="text-white fw-bold fs-6"> <span
-                                                class="badge badge-dark">{{ $item->prix }} F CFA</span> </td>
+                                        <td class="text-white fw-bold fs-6">
+                                            <span class="badge badge-dark">{{ number_format((float) ($item->prix ?? 0), 0, ',', ' ') }} FCFA</span>
+                                        </td>
                                         <td class="text-center">
                                             @if ($item->status == 'success')
                                                 @if ($item->mode_paiement == 'gtc')

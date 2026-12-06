@@ -43,7 +43,16 @@ class AdmissionRepository
             $query->where('type', $type);
         }
 
-        return $query->orderBy('id', 'DESC')->get();
+        return $query->with([
+            'admission.patient.user',
+            'admission.prestationHospital.prestationService.service',
+            'admission.doctor.user',
+            'admission.infirmier.user',
+            'admission.consultation.bulletinExamen.examens',
+            'hospitalisation.consultation.patient.user',
+            'hospitalisation.consultation.doctor.user',
+            'hospitalisation.consultation.admission.prestationHospital.prestationService.service',
+        ])->orderBy('id', 'DESC')->get();
     }
 
 

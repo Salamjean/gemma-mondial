@@ -100,8 +100,8 @@
                                 <th class="bb-2">Heure</th>
                                 <th class="bb-2">N° Patient</th>
                                 <th class="bb-2">Nom du Patient</th>
-                                <th class="bb-2">Type</th>
-                                <th class="bb-2">Prestation / Motif</th>
+                                <th class="bb-2">Téléphone</th>
+                                <th class="bb-2">Prestation / Analyses</th>
                                 <th class="bb-2">Mode de Paiement</th>
                                 <th class="bb-2 text-end">Montant</th>
                             </tr>
@@ -111,6 +111,7 @@
                                 @php
                                     $patientCode = '-';
                                     $patientName = '-';
+                                    $patientPhone = '-';
                                     $prestation = '-';
 
                                     if ($item->type == 'hospitalisation' && $item->hospitalisation) {
@@ -118,6 +119,7 @@
                                         if ($patient) {
                                             $patientCode = $patient->code_patient;
                                             $patientName = ($patient->user->name ?? '') . ' ' . ($patient->user->prenom ?? '');
+                                            $patientPhone = $patient->telephone ?: ($patient->contact ?? '-');
                                         }
                                         $prestation = $item->hospitalisation->mot_sortie ?? 'Hospitalisation';
                                     } elseif ($item->type == 'admission' && $item->admission) {
@@ -125,8 +127,9 @@
                                         if ($patient) {
                                             $patientCode = $patient->code_patient;
                                             $patientName = ($patient->user->name ?? '') . ' ' . ($patient->user->prenom ?? '');
+                                            $patientPhone = $patient->telephone ?: ($patient->contact ?? '-');
                                         }
-                                        $prestation = $item->admission->prestationHospital->prestationService->libelle ?? 'Admission';
+                                        $prestation = $item->admission->prestations_label;
                                     }
                                 @endphp
                                 <tr>
@@ -140,9 +143,7 @@
                                         <i>{{ $patientName }}</i>
                                     </td>
                                     <td>
-                                        <span class="badge {{ $item->type == 'hospitalisation' ? 'badge-warning' : 'badge-primary' }}">
-                                            {{ ucfirst($item->type ?? 'Admission') }}
-                                        </span>
+                                        {{ $patientPhone }}
                                     </td>
                                     <td>
                                         {{ $prestation }}
