@@ -92,8 +92,18 @@
     <div class="sep"></div>
 
     <table>
+        @if (!empty($payment->is_assure))
+            <tr>
+                <td>Montant total :</td>
+                <td class="right">{{ number_format((float) ($payment->price_normal ?? $payment->price ?? 0), 0, ',', ' ') }} FCFA</td>
+            </tr>
+            <tr>
+                <td>Prise en charge Assurance (80%) :</td>
+                <td class="right">- {{ number_format((float) ($payment->assurance_amount ?? 0), 0, ',', ' ') }} FCFA</td>
+            </tr>
+        @endif
         <tr class="total-row">
-            <td>TOTAL PAYÉ :</td>
+            <td>{{ !empty($payment->is_assure) ? 'TOTAL PAYÉ (20%) :' : 'TOTAL PAYÉ :' }}</td>
             <td class="right">{{ number_format((float) ($payment->price ?? 0), 0, ',', ' ') }} FCFA</td>
         </tr>
     </table>

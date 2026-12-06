@@ -139,10 +139,26 @@
             </div>
         </div>
 
-        <!-- CARTE 3 EN BAS SUR UNE MÊME LIGNE : MODE DE RÈGLEMENT + TOTAL + BOUTON ENCAISSER -->
+        <!-- CARTE 3 EN BAS SUR UNE MÊME LIGNE : ASSURÉ/NON ASSURÉ + MODE DE RÈGLEMENT + TOTAL + BOUTON ENCAISSER -->
         <div class="ph-checkout-bar">
-            <div class="ph-checkout-mode">
-                <div class="ph-mode-label">Mode de règlement</div>
+            <div class="ph-checkout-group">
+                <div class="ph-mode-buttons">
+                    <label for="statut_assure_ph" id="lbl_statut_assure_ph" class="ph-mode-btn ph-btn-assure">
+                        <input type="radio" class="d-none" name="statut_assurance" id="statut_assure_ph" value="assure">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span>Assuré (80%)</span>
+                    </label>
+                    <label for="statut_non_assure_ph" id="lbl_statut_non_assure_ph" class="ph-mode-btn ph-btn-assure is-active">
+                        <input type="radio" class="d-none" name="statut_assurance" id="statut_non_assure_ph" value="non_assure" checked>
+                        <i class="fa-solid fa-user"></i>
+                        <span>Non assuré</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="ph-divider-v"></div>
+
+            <div class="ph-checkout-group">
                 <div class="ph-mode-buttons">
                     <label for="mode_espece_ph" id="lbl_mode_espece_ph" class="ph-mode-btn is-active">
                         <input type="radio" class="d-none" name="mode_paiement" id="mode_espece_ph" value="espece" checked>
@@ -170,7 +186,7 @@
             <div class="ph-checkout-action">
                 <button type="submit" id="btnValidateDirectSale" class="ph-btn-submit" disabled>
                     <i class="fa-solid fa-circle-check"></i>
-                    <span>Encaisser le montant</span>
+                    <span>Encaisser</span>
                 </button>
             </div>
         </div>
@@ -615,43 +631,41 @@
         border: 1px solid #e2e8f0;
         border-radius: 18px;
         box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-        padding: 18px 22px;
-        display: grid;
-        grid-template-columns: auto minmax(240px, 1fr) 260px;
-        gap: 20px;
-        align-items: center;
-    }
-
-    .ph-checkout-mode {
+        padding: 16px 20px;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 14px;
     }
-    .ph-mode-label {
-        font-size: 12px;
-        font-weight: 800;
-        text-transform: uppercase;
-        color: #475569;
-        letter-spacing: 0.4px;
-        white-space: nowrap;
+
+    .ph-checkout-group {
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+    }
+    .ph-divider-v {
+        width: 1px;
+        height: 36px;
+        background: #e2e8f0;
+        flex-shrink: 0;
     }
     .ph-mode-buttons {
         display: flex;
-        gap: 10px;
+        gap: 8px;
     }
     .ph-mode-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
-        height: 54px;
-        padding: 0 18px;
+        gap: 7px;
+        height: 50px;
+        padding: 0 14px;
         margin: 0;
         border-radius: 12px;
         border: 2px solid #e2e8f0;
         background: #f8fafc;
         color: #334155;
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 700;
         cursor: pointer;
         white-space: nowrap;
@@ -663,19 +677,26 @@
         color: #ffffff;
         box-shadow: 0 6px 14px rgba(13, 148, 136, 0.25);
     }
+    .ph-btn-assure.is-active {
+        border-color: #2563eb;
+        background: #2563eb;
+        color: #ffffff;
+        box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
+    }
 
     .ph-checkout-total {
-        height: 54px;
+        flex: 1 1 230px;
+        height: 50px;
         background: #0f172a;
         border-radius: 12px;
-        padding: 0 20px;
+        padding: 0 18px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 14px;
+        gap: 12px;
     }
     .ph-total-caption {
-        font-size: 11px;
+        font-size: 10px;
         font-weight: 700;
         text-transform: uppercase;
         color: #94a3b8;
@@ -683,39 +704,39 @@
         line-height: 1.1;
     }
     .ph-total-sub {
-        font-size: 12px;
+        font-size: 11px;
         color: #e2e8f0;
         margin-top: 2px;
-        line-height: 1.1;
+        line-height: 1.15;
     }
     .ph-total-amount {
-        font-size: 24px;
+        font-size: 22px;
         font-weight: 900;
         color: #ffffff;
         white-space: nowrap;
         line-height: 1;
     }
     .ph-total-amount span {
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 700;
         color: #5eead4;
     }
 
     .ph-checkout-action {
-        width: 100%;
+        flex: 0 0 185px;
     }
     .ph-btn-submit {
         width: 100%;
-        height: 54px;
+        height: 50px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 10px;
+        gap: 8px;
         border: none;
         border-radius: 12px;
         background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
         color: #ffffff;
-        font-size: 15px;
+        font-size: 14px;
         font-weight: 800;
         cursor: pointer;
         box-shadow: 0 8px 18px rgba(5, 150, 105, 0.32);
@@ -735,14 +756,8 @@
 
     /* Responsive tablettes / mobiles */
     @media (max-width: 1199px) {
-        .ph-checkout-bar {
-            grid-template-columns: 1fr;
-            gap: 14px;
-        }
-        .ph-checkout-mode {
-            justify-content: space-between;
-            flex-wrap: wrap;
-        }
+        .ph-divider-v { display: none; }
+        .ph-checkout-action { flex: 1 1 100%; }
     }
     @media (max-width: 991px) {
         .ph-top-grid {
@@ -831,9 +846,17 @@
             });
 
             container.innerHTML = html;
-            totalDisplay.innerHTML = total.toLocaleString('fr-FR') + ' <span>FCFA</span>';
+            var isAssure = document.getElementById('statut_assure_ph') && document.getElementById('statut_assure_ph').checked;
+            var partAssurance = isAssure ? Math.round(total * 0.8) : 0;
+            var netAPayer = Math.max(0, total - partAssurance);
+
+            totalDisplay.innerHTML = netAPayer.toLocaleString('fr-FR') + ' <span>FCFA</span>';
             countBadge.textContent = totalQty + ' article' + (totalQty > 1 ? 's' : '');
-            linesSummary.textContent = keys.length + ' médicament' + (keys.length > 1 ? 's' : '') + ' • ' + totalQty + ' unité' + (totalQty > 1 ? 's' : '');
+            if (isAssure) {
+                linesSummary.textContent = 'Total: ' + total.toLocaleString('fr-FR') + ' F • Assur. 80%: -' + partAssurance.toLocaleString('fr-FR') + ' F (Part patient 20%)';
+            } else {
+                linesSummary.textContent = keys.length + ' médicament' + (keys.length > 1 ? 's' : '') + ' • ' + totalQty + ' unité' + (totalQty > 1 ? 's' : '');
+            }
             clearCartBtn.style.display = 'inline-flex';
             submitBtn.disabled = false;
         }
@@ -922,6 +945,15 @@
                     renderCart();
                 }
             }
+        });
+
+        // Boutons Assuré (80%) / Non assuré
+        document.querySelectorAll('input[name="statut_assurance"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                document.getElementById('lbl_statut_assure_ph').classList.toggle('is-active', this.value === 'assure');
+                document.getElementById('lbl_statut_non_assure_ph').classList.toggle('is-active', this.value === 'non_assure');
+                renderCart();
+            });
         });
 
         // Boutons mode de règlement

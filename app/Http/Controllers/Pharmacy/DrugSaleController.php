@@ -210,6 +210,7 @@ class DrugSaleController extends Controller
             'items.*.quantity' => 'required|integer|min:1',
             'patient_name' => 'nullable|string|max:255',
             'mode_paiement' => 'nullable|in:espece,mobile_money',
+            'statut_assurance' => 'nullable|in:assure,non_assure',
         ], [
             'items.required' => 'Veuillez sélectionner au moins un médicament.',
             'items.min' => 'Veuillez sélectionner au moins un médicament.',
@@ -273,12 +274,17 @@ class DrugSaleController extends Controller
                 $dh->save();
             }
 
-            // 3. Enregistrer la vente
+            // 3. Calcul assurance (80% assurance / 20% patient si assuré, sinon 100% patient)
+            $isAssure = ($request->input('statut_assurance') === 'assure');
+            $assuranceAmount = $isAssure ? (int) round($totalPrice * 0.8) : 0;
+            $netToPay = max(0, $totalPrice - $assuranceAmount);
+
+            // 4. Enregistrer la vente
             $saleData = [
                 'type' => 'direct',
                 'hospital_id' => $hospitalId,
                 'pharmacy_id' => $pharmacy->id,
-                'price' => $totalPrice,
+                'price' => $netToPay,
                 'status' => 'success',
             ];
             if (Schema::hasColumn('drug_sales', 'patient_name')) {
@@ -287,21 +293,34 @@ class DrugSaleController extends Controller
             if (Schema::hasColumn('drug_sales', 'mode_paiement')) {
                 $saleData['mode_paiement'] = $request->input('mode_paiement', 'espece');
             }
+            if (Schema::hasColumn('drug_sales', 'is_assure')) {
+                $saleData['is_assure'] = $isAssure;
+            }
+            if (Schema::hasColumn('drug_sales', 'price_normal')) {
+                $saleData['price_normal'] = $totalPrice;
+            }
+            if (Schema::hasColumn('drug_sales', 'assurance_amount')) {
+                $saleData['assurance_amount'] = $assuranceAmount;
+            }
             if (Schema::hasColumn('drug_sales', 'items')) {
                 $saleData['items'] = $soldItems;
             }
 
             $sale = DrugSale::create($saleData);
 
-            // 4. Écriture comptable automatique (si configurée)
+            // 5. Écriture comptable automatique (si configurée)
             try {
                 \App\Services\AccountingService::recordDrugSaleEntry($sale);
             } catch (\Throwable $e) {
                 Log::warning('Écriture comptable vente directe pharmacie : ' . $e->getMessage());
             }
 
+            $msgDetails = $isAssure
+                ? number_format($netToPay, 0, ',', ' ') . ' FCFA encaissé (20% patient, 80% assurance)'
+                : number_format($netToPay, 0, ',', ' ') . ' FCFA';
+
             return redirect()->route('pharmacy.payment.direct')
-                ->with('success', 'Paiement validé avec succès (' . number_format($totalPrice, 0, ',', ' ') . ' FCFA). Stock mis à jour.')
+                ->with('success', 'Paiement validé avec succès (' . $msgDetails . '). Stock mis à jour.')
                 ->with('validated_drug_sale_id', $sale->id);
         } catch (\Throwable $e) {
             Log::error('Erreur vente directe pharmacie : ' . $e->getMessage());
