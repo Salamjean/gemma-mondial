@@ -15,6 +15,15 @@
         <span>Liste des medicaments</span>
     </a>
 </li>
+@php
+    $pharmacyHospitalId = optional(auth()->user()->pharmacy)->hospital_id;
+    $pendingPharmacyCount = $pharmacyHospitalId
+        ? \App\Models\DrugSale::where('hospital_id', $pharmacyHospitalId)
+            ->where('status', 'pending')
+            ->whereDate('created_at', date('Y-m-d'))
+            ->count()
+        : 0;
+@endphp
 <li class="treeview">
     <a href="#"
         class="{{ routeActive(['pharmacy.payment.pending', 'pharmacy.payment.history']) }}">
@@ -23,6 +32,9 @@
             <span class="path1"></span><span class="path2"></span><span class="path3"></span>
         </i>
         <span>Paiements</span>
+        @if ($pendingPharmacyCount > 0)
+            <span class="badge bg-danger rounded-pill ms-2">{{ $pendingPharmacyCount }}</span>
+        @endif
         <span class="pull-right-container">
             <i class="fa-solid fa-angle-right"></i>
         </span>
@@ -32,6 +44,9 @@
             <a href="{{ route('pharmacy.payment.pending') }}"
                 class="{{ routeActive('pharmacy.payment.pending') }}">
                 <i class="icon-Commit"><span class="path1"></span><span class="path2"></span></i>Nouvelles
+                @if ($pendingPharmacyCount > 0)
+                    <span class="badge bg-danger rounded-pill float-end">{{ $pendingPharmacyCount }}</span>
+                @endif
             </a>
         </li>
 

@@ -138,7 +138,7 @@ class PostConsultationRepository
             $drugSale->hospital_id = $hospitalId;
             $drugSale->ordonnance_id = $ordonnance->id;
             $drugSale->price = $price;
-            $drugSale->save();  
+            $drugSale->save();
 
             return ['status' => 'success', 'message' => 'Ordonnance enregistrée avec succès.', 'id' => $ordonnance->id];
         } catch (\Throwable $err) {

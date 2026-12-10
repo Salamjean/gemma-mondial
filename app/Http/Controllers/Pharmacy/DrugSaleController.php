@@ -100,8 +100,10 @@ class DrugSaleController extends Controller
                 $care->save();
             }
 
-            // Générer l'écriture comptable automatique pour le service comptabilité
-            \App\Services\AccountingService::recordDrugSaleEntry($payment);
+            // Générer l'écriture comptable automatique uniquement si le montant > 0 (les protocoles à 0 FCFA ne font que décompter le stock)
+            if (floatval($payment->price ?? 0) > 0) {
+                \App\Services\AccountingService::recordDrugSaleEntry($payment);
+            }
 
             return redirect()->route('dashboard')->with('success', 'Paiement effectué avec succès. Stock mis à jour.');
 
@@ -131,11 +133,33 @@ class DrugSaleController extends Controller
             }
 
         } elseif ($payment->type == 'hospitalisation' && $payment->hospitalisationDrugRequested) {
-            // Médicaments d'une hospitalisation
-            $drugId = $payment->hospitalisationDrugRequested->drug_id;
-            $quantity = $payment->hospitalisationDrugRequested->quantity ?? 1;
-
-            $this->decrementStock($drugId, $quantity, $hospitalId, $payment->id);
+            // Médicaments d'un protocole d'hospitalisation / mise en observation (décompte du stock)
+            $protocols = $payment->hospitalisationDrugRequested->therapeutiqueProtocols()->get();
+            if ($protocols->isNotEmpty()) {
+                foreach ($protocols as $protocol) {
+                    $qty = max(1, (int) ($protocol->quantity ?? 1));
+                    if (!empty($protocol->drug_hospital_id)) {
+                        $drugHospital = DrugHospital::find($protocol->drug_hospital_id);
+                        if ($drugHospital) {
+                            if ($drugHospital->quantity < $qty) {
+                                throw new \Exception("Stock insuffisant pour un médicament du protocole. Disponible: {$drugHospital->quantity}, Demandé: {$qty}");
+                            }
+                            $drugHospital->quantity -= $qty;
+                            $drugHospital->save();
+                            Log::info("Stock protocole mis à jour - DrugHospital ID: {$drugHospital->id}, Quantité: {$qty}, Restant: {$drugHospital->quantity}, Vente ID: {$payment->id}");
+                        }
+                    } elseif (!empty($protocol->drug_id)) {
+                        $this->decrementStock($protocol->drug_id, $qty, $hospitalId, $payment->id);
+                    }
+                }
+            } elseif (!empty($payment->hospitalisationDrugRequested->drug_id)) {
+                $this->decrementStock(
+                    $payment->hospitalisationDrugRequested->drug_id,
+                    $payment->hospitalisationDrugRequested->quantity ?? 1,
+                    $hospitalId,
+                    $payment->id
+                );
+            }
 
         } elseif ($payment->ordonnance) {
             // Médicaments d'une ordonnance (prescriptions)

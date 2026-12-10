@@ -69,7 +69,7 @@
                                     <div class="col-md-12">
                                         <label class="form-label"><b>Motif de la consultation</b></label>
                                         <textarea type="text" rows="1" class="form-control" name="motif_consultation" id="motif_consultation"
-                                            value="{{ $payment->careRequested->admission->motif_consultation }}" readonly>{{ $payment->careRequested->admission->motif_consultation }}</textarea>
+                                            readonly>{{ $payment->careRequested?->admission?->motif_consultation ?? '-' }}</textarea>
                                     </div>
                                 </div>
                             </div>
@@ -236,7 +236,7 @@
                                     <div class="col-md-12">
                                         <label class="form-label"><b>Motif de la consultation</b></label>
                                         <textarea type="text" rows="1" class="form-control" name="motif_consultation" id="motif_consultation"
-                                            value="{{ $payment->ordonnance->consultation->admission->motif_consultation }}" readonly>{{ $payment->ordonnance->consultation->admission->motif_consultation }}</textarea>
+                                            readonly>{{ $payment->ordonnance?->consultation?->admission?->motif_consultation ?? $payment->ordonnance?->consultation?->motif_consultation ?? '-' }}</textarea>
                                     </div>
                                 </div>
                             </div>
@@ -321,14 +321,31 @@
                                     </div>
                                     <hr>
                                     @php
-                                        $agePatient = \Carbon\Carbon::createFromFormat('d/m/Y', $payment->hospitalisationDrugRequested->hospitalisation->consultation->patient->birth_date);
-                                        $age = $agePatient->diffInYears(Carbon\Carbon::now());
+                                        $hospConsult = $payment->hospitalisationDrugRequested?->hospitalisation?->consultation;
+                                        $hospPatient = $hospConsult?->patient;
+                                        $age = '-';
+                                        if (!empty($hospPatient?->birth_date)) {
+                                            try {
+                                                $age = \Carbon\Carbon::createFromFormat('d/m/Y', trim($hospPatient->birth_date))->diffInYears(\Carbon\Carbon::now());
+                                            } catch (\Throwable $e) {
+                                                try {
+                                                    $age = \Carbon\Carbon::parse($hospPatient->birth_date)->diffInYears(\Carbon\Carbon::now());
+                                                } catch (\Throwable $e2) {
+                                                    $age = '-';
+                                                }
+                                            }
+                                        }
+                                        $hospMotif = $hospConsult?->admission?->motif_consultation
+                                            ?? $hospConsult?->motif_consultation
+                                            ?? $payment->hospitalisationDrugRequested?->hospitalisation?->mot_sortie
+                                            ?? '-';
+                                        $hospDoctorName = trim(($hospConsult?->doctor?->user?->name ?? '') . ' ' . ($hospConsult?->doctor?->user?->prenom ?? '')) ?: 'Médecin';
                                     @endphp
                                     <div class="col-md-3">
                                         <div class="form-group">
                                             <label for="name" class="form-label"> <b>Nom complet </b> </label>
                                             <input type="text" class="form-control" id="name" name="name"
-                                                value="{{ $payment->hospitalisationDrugRequested->hospitalisation->consultation->patient->user->name }} {{ $payment->hospitalisationDrugRequested->hospitalisation->consultation->patient->user->prenom }}"
+                                                value="{{ trim(($hospPatient?->user?->name ?? '') . ' ' . ($hospPatient?->user?->prenom ?? '')) ?: '-' }}"
                                                 disabled>
                                         </div>
                                     </div>
@@ -336,7 +353,7 @@
                                         <div class="form-group">
                                             <label for="birth_date" class="form-label"> <b>Né(e) le</b></label>
                                             <input type="text" class="form-control" id="birth_date" name="birth_date"
-                                                value="{{ $payment->hospitalisationDrugRequested->hospitalisation->consultation->patient->birth_date }}"
+                                                value="{{ $hospPatient?->birth_date ?? '-' }}"
                                                 disabled>
                                         </div>
                                     </div>
@@ -344,28 +361,28 @@
                                         <div class="form-group">
                                             <label for="age" class="form-label"> <b>Age </b></label>
                                             <input type="text" class="form-control" id="age" name="age"
-                                                value="{{ $age }} ans" disabled>
+                                                value="{{ $age !== '-' ? ($age . ' ans') : '-' }}" disabled>
                                         </div>
                                     </div>
                                     <div class="col-md-2">
                                         <div class="form-group">
                                             <label for="gender" class="form-label"> <b>Sexe </b></label>
                                             <input type="text" class="form-control" id="gender" name="gender"
-                                                value="{{ $payment->hospitalisationDrugRequested->hospitalisation->consultation->patient->gender }}"
+                                                value="{{ $hospPatient?->gender ?? '-' }}"
                                                 disabled>
                                         </div>
                                     </div>
                                     <div class="col-md-2">
                                         <label class="form-label"><b>Contact</b></label>
                                         <input type="text" class="form-control"
-                                            value="{{ $payment->hospitalisationDrugRequested->hospitalisation->consultation->patient->telephone }}"
+                                            value="{{ $hospPatient?->telephone ?? '-' }}"
                                             readonly />
                                     </div>
 
                                     <div class="col-md-12">
                                         <label class="form-label"><b>Motif de la consultation</b></label>
                                         <textarea type="text" rows="1" class="form-control" name="motif_consultation" id="motif_consultation"
-                                            value="{{ $payment->hospitalisationDrugRequested->hospitalisation->consultation->admission->motif_consultation }}" readonly>{{ $payment->hospitalisationDrugRequested->hospitalisation->consultation->admission->motif_consultation }}</textarea>
+                                            readonly>{{ $hospMotif }}</textarea>
                                     </div>
                                 </div>
                             </div>
@@ -380,7 +397,7 @@
                             <div class="col-xs-12 d-flex justify-content-between">
                                 <div class="badge badge-warning" style="font-size: 15px;">PRODUITS A FOURNIR</div>
                                 <div class=" " style="font-size: 15px;">Demande de <span class="text-primary">
-                                        {{ $payment->hospitalisationDrugRequested->hospitalisation->consultation->doctor->user->name . ' ' . $payment->hospitalisationDrugRequested->hospitalisation->consultation->doctor->user->prenom }}</span>
+                                        {{ $hospDoctorName }}</span>
                                 </div>
                             </div>
                         </div>
@@ -398,20 +415,22 @@
                                                 P. Total (FCFA)
                                             </th>
                                         </tr>
-                                        @foreach ($payment->hospitalisationDrugRequested->therapeutiqueProtocols as $prescription)
+                                        @foreach ($payment->hospitalisationDrugRequested?->therapeutiqueProtocols ?? [] as $prescription)
                                             <tr>
-                                                <td>{{ $prescription->drugHospital->drug->name }}</td>
-                                                <td>{{ $prescription->quantity }}</td>
-                                                <td>{{ $prescription->drugHospital->price . ' FCFA' ?? '' }}</td>
-                                                <td>{{ $prescription->drugHospital->price ? $prescription->drugHospital->price * intval($prescription->quantity) . ' FCFA' : '' }}
-                                                </td>
+                                                <td>{{ $prescription->drugHospital?->drug?->name ?? 'Médicament' }}</td>
+                                                <td>{{ $prescription->quantity ?? 1 }}</td>
+                                                <td>{{ $payment->price == 0 ? '0 FCFA' : (number_format((float) ($prescription->drugHospital?->price ?? 0), 0, ',', ' ') . ' FCFA') }}</td>
+                                                <td>{{ $payment->price == 0 ? '0 FCFA' : (number_format((float) ($prescription->drugHospital?->price ?? 0) * intval($prescription->quantity ?? 1), 0, ',', ' ') . ' FCFA') }}</td>
                                             </tr>
                                         @endforeach
 
                                         <tr>
                                             <th>Montant à payer</th>
                                             <td colspan="3" class="text-info fw-bold fs-4 text-end">
-                                                {{ number_format($payment->price, null, 0, ' ') }} FCFA
+                                                {{ number_format((float) ($payment->price ?? 0), 0, ',', ' ') }} FCFA
+                                                @if ((float) ($payment->price ?? 0) == 0)
+                                                    <small class="d-block fs-12 text-success fw-normal">Protocole médecin — décompte du stock uniquement</small>
+                                                @endif
                                             </td>
                                         </tr>
                                     </tbody>

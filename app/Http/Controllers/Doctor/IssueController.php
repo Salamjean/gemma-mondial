@@ -219,11 +219,12 @@ class IssueController extends Controller
                         $price += $protocol->total;
                     }
 
+                    // Protocole médecin envoyé à la pharmacie à 0 FCFA (uniquement pour décompte de stock)
                     $drugSale = new DrugSale();
                     $drugSale->type = 'hospitalisation';
                     $drugSale->hospitalisation_drug_requested_id = $hospitalisationDrugs->id;
                     $drugSale->hospital_id = Auth::user()->doctor->hospital->id;
-                    $drugSale->price = $price;
+                    $drugSale->price = 0;
                     $drugSale->save();
                 }
             }

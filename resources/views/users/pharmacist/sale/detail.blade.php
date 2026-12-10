@@ -68,7 +68,7 @@
                                     <div class="col-md-12">
                                         <label class="form-label"><b>Motif de la consultation</b></label>
                                         <textarea type="text" rows="1" class="form-control" name="motif_consultation" id="motif_consultation"
-                                            value="{{ $payment->careRequested->admission->motif_consultation }}" readonly>{{ $payment->careRequested->admission->motif_consultation }}</textarea>
+                                            readonly>{{ $payment->careRequested?->admission?->motif_consultation ?? '-' }}</textarea>
                                     </div>
                                 </div>
                             </div>
@@ -231,7 +231,7 @@
                                     <div class="col-md-12">
                                         <label class="form-label"><b>Motif de la consultation</b></label>
                                         <textarea type="text" rows="1" class="form-control" name="motif_consultation" id="motif_consultation"
-                                            value="{{ $payment->ordonnance->consultation->admission->motif_consultation }}" readonly>{{ $payment->ordonnance->consultation->admission->motif_consultation }}</textarea>
+                                            readonly>{{ $payment->ordonnance?->consultation?->admission?->motif_consultation ?? $payment->ordonnance?->consultation?->motif_consultation ?? '-' }}</textarea>
                                     </div>
                                 </div>
                             </div>
@@ -355,8 +355,7 @@
                                     <div class="col-md-12">
                                         <label class="form-label"><b>Motif de la consultation</b></label>
                                         <textarea type="text" rows="1" class="form-control" name="motif_consultation" id="motif_consultation"
-                                            value="{{ $payment->hospitalisationDrugRequested->hospitalisation->consultation->admission->motif_consultation }}"
-                                            readonly>{{ $payment->hospitalisationDrugRequested->hospitalisation->consultation->admission->motif_consultation }}</textarea>
+                                            readonly>{{ $payment->hospitalisationDrugRequested?->hospitalisation?->consultation?->admission?->motif_consultation ?? $payment->hospitalisationDrugRequested?->hospitalisation?->consultation?->motif_consultation ?? '-' }}</textarea>
                                     </div>
                                 </div>
                             </div>
