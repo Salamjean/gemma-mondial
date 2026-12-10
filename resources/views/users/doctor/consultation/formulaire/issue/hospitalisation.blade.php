@@ -485,8 +485,10 @@
                 success: function(response) {
                     console.log(response);
                     $.each(response.infirmiers, function(key, infirmier) {
-                        infirmiers.append('<option value="' + infirmier.id + '">' +
-                            infirmier.user.name + '</option>');
+                        var fullName = infirmier.user
+                            ? ((infirmier.user.name || '') + ' ' + (infirmier.user.prenom || '')).trim()
+                            : ('Infirmier #' + infirmier.id);
+                        infirmiers.append('<option value="' + infirmier.id + '">' + fullName + '</option>');
                     });
                 },
                 error: function(xhr, status, error) {

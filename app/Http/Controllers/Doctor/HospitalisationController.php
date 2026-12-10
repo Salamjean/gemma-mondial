@@ -149,8 +149,15 @@ class HospitalisationController extends Controller
 
     public function infirmiers()
     {
+        $doctor = Auth::user()->doctor;
+        $hospitalId = optional($doctor)->hospital_id ?? optional(optional($doctor)->hospital)->id;
 
-        $infirmier = Infirmier::where('service_hospital_id', Auth::user()->doctor->service_hospital_id)->with('user')->get();
+        $query = Infirmier::with('user');
+        if ($hospitalId) {
+            $query->where('hospital_id', $hospitalId);
+        }
+
+        $infirmier = $query->get();
 
         return response([
             'infirmiers' => $infirmier
