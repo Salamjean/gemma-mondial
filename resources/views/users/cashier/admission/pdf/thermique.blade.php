@@ -121,6 +121,12 @@
 
         $montantNormal = (float) ($payment->prix_normal ?? $payment->prix ?? 0);
         $montantPaye = (float) ($payment->prix ?? $montantNormal);
+        $partAssuranceTotal = max(0.0, $montantNormal - $montantPaye);
+        $hasAssurance = ($payment->type_assurance_id != null && $partAssuranceTotal > 0);
+        $rawRate = (float) ($payment->assurance?->percent ?? $payment->typeAssurance?->reduction ?? 0);
+        $assuranceRate = $rawRate > 1 ? ($rawRate / 100) : $rawRate;
+        $assurancePct = round($assuranceRate * 100);
+        $assuredIds = $isAdmission ? $admission->assured_prestations_ids_list : null;
 
         $modePaiementLabel = match ($payment->mode_paiement) {
             'mobile_money' => 'Mobile Money' . ($payment->operateur_mobile ? ' (' . $payment->operateur_mobile . ')' : ''),
@@ -129,7 +135,18 @@
         };
     @endphp
 
+    @php
+        $hospitalLogoPath = (!empty($hospital?->img_url))
+            ? public_path('assets/uploads/hospital/' . $hospital->img_url)
+            : null;
+        $hasHospitalLogo = ($hospitalLogoPath && file_exists($hospitalLogoPath));
+    @endphp
     <div class="center">
+        @if ($hasHospitalLogo)
+            <div style="margin-bottom: 3px;">
+                <img src="{{ $hospitalLogoPath }}" alt="Logo" style="max-width: 42px; max-height: 42px; object-fit: contain;">
+            </div>
+        @endif
         <div class="hospital-name upper">{{ $hospital->label ?? 'ÉTABLISSEMENT DE SANTÉ' }}</div>
         @if (!empty($hospital->contact))
             <div>Tél : {{ $hospital->contact }}</div>
@@ -165,24 +182,49 @@
 
     <div class="sep"></div>
 
-    <div class="bold upper" style="margin-bottom: 3px;">Détail des prestations</div>
+    <div class="bold upper" style="margin-bottom: 3px;">Détail des actes &amp; prestations</div>
     <table>
         @if ($isAdmission && $prestationsList->isNotEmpty())
             @foreach ($prestationsList as $prest)
+                @php
+                    $prestLabel = str_ireplace(
+                        'Consultation Standard',
+                        'Consultation Généraliste',
+                        $prest->prestationService?->libelle ?? $prest->description ?? 'Prestation'
+                    );
+                    $prestPrix = (float) ($prest->prix ?? 0);
+                    $isActeAssure = $hasAssurance && ($assuredIds === null || in_array((int) $prest->id, $assuredIds, true));
+                    $actePartAss = $isActeAssure ? round($prestPrix * $assuranceRate) : 0;
+                    $acteNet = max(0, $prestPrix - $actePartAss);
+                @endphp
                 <tr>
-                    <td>{{ $prest->prestationService?->libelle ?? $prest->description ?? 'Prestation' }}</td>
-                    <td class="right">{{ number_format((float) ($prest->prix ?? 0), 0, ',', ' ') }} F</td>
+                    <td>
+                        {{ $prestLabel }}
+                        @if ($hasAssurance)
+                            @if ($isActeAssure)
+                                <br><span style="font-size: 7.5px; font-weight: bold;">[Assuré -{{ $assurancePct }}% | Patient: {{ number_format($acteNet, 0, ',', ' ') }} F]</span>
+                            @else
+                                <br><span style="font-size: 7.5px; color: #555;">[Non assuré]</span>
+                            @endif
+                        @endif
+                    </td>
+                    <td class="right bold" style="white-space: nowrap;">{{ number_format($prestPrix, 0, ',', ' ') }} F</td>
                 </tr>
             @endforeach
         @elseif ($isAdmission)
             <tr>
-                <td>{{ $admission->prestations_label ?? ($admission->type_admission ?? 'Consultation') }}</td>
-                <td class="right">{{ number_format($montantNormal, 0, ',', ' ') }} F</td>
+                <td>
+                    {{ $admission->prestations_label ?? ($admission->type_admission ?? 'Consultation') }}
+                    @if ($hasAssurance)
+                        <br><span style="font-size: 7.5px; font-weight: bold;">[Assuré -{{ $assurancePct }}%]</span>
+                    @endif
+                </td>
+                <td class="right bold" style="white-space: nowrap;">{{ number_format($montantNormal, 0, ',', ' ') }} F</td>
             </tr>
         @else
             <tr>
                 <td>Séjour d'hospitalisation ({{ $hospitalisation?->number_days ?? 1 }} j)</td>
-                <td class="right">{{ number_format($montantNormal, 0, ',', ' ') }} F</td>
+                <td class="right bold" style="white-space: nowrap;">{{ number_format($montantNormal, 0, ',', ' ') }} F</td>
             </tr>
         @endif
     </table>
@@ -190,21 +232,34 @@
     <div class="sep"></div>
 
     <table>
-        @if ($payment->type_assurance_id != null)
+        @if ($hasAssurance)
             <tr>
                 <td class="label">Montant normal :</td>
                 <td class="right">{{ number_format($montantNormal, 0, ',', ' ') }} FCFA</td>
             </tr>
             <tr>
                 <td class="label">Assurance :</td>
-                <td class="right">{{ $payment->typeAssurance?->libelle ?? '-' }}</td>
+                <td class="right bold">{{ $payment->typeAssurance?->libelle ?? 'Assuré' }} ({{ $assurancePct }}%)</td>
             </tr>
-            @if ($payment->assurance)
+            @if (!empty($payment->no_assurance))
                 <tr>
-                    <td class="label">Couverture :</td>
-                    <td class="right">{{ ($payment->assurance->percent ?? 0) * 100 }} %</td>
+                    <td class="label">N° Police :</td>
+                    <td class="right">{{ $payment->no_assurance }}</td>
                 </tr>
             @endif
+            <tr>
+                <td class="label">Part assurance :</td>
+                <td class="right bold">- {{ number_format($partAssuranceTotal, 0, ',', ' ') }} FCFA</td>
+            </tr>
+        @elseif ($montantNormal > $montantPaye)
+            <tr>
+                <td class="label">Montant normal :</td>
+                <td class="right">{{ number_format($montantNormal, 0, ',', ' ') }} FCFA</td>
+            </tr>
+            <tr>
+                <td class="label">Réduction :</td>
+                <td class="right">- {{ number_format($montantNormal - $montantPaye, 0, ',', ' ') }} FCFA</td>
+            </tr>
         @endif
         <tr class="total-row">
             <td>TOTAL PAYÉ :</td>

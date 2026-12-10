@@ -182,12 +182,24 @@
                                 <th class="bb-2 text-center">Status</th>
                                 <th class="bb-2 text-center">Actions</th>
                             </tr>
+                        </thead>
+                        <tbody>
                             @php
                                 $hospitalIdCashier = \Illuminate\Support\Facades\Auth::user()->cashier->hospital_id;
                                 $todaySuccessPayments = App\Models\Payment::where('status', 'success')
                                     ->where('hospital_id', $hospitalIdCashier)
-                                    ->whereDate('created_at', date('Y-m-d'))
-                                    ->with(['admission.patient.user', 'admission.prestationHospital.prestationService', 'hospitalisation.consultation.patient.user'])
+                                    ->where(function ($q) {
+                                        $q->whereDate('updated_at', date('Y-m-d'))
+                                          ->orWhereDate('created_at', date('Y-m-d'));
+                                    })
+                                    ->with([
+                                        'admission.patient.user',
+                                        'admission.prestationHospital.prestationService.service',
+                                        'admission.consultation.bulletinExamen.examens',
+                                        'hospitalisation.consultation.patient.user',
+                                    ])
+                                    ->orderByDesc('updated_at')
+                                    ->orderByDesc('id')
                                     ->get();
                             @endphp
                             @foreach ($todaySuccessPayments as $item)
@@ -209,8 +221,8 @@
                                     <td>
                                         @if ($item->type == 'hospitalisation')
                                             Hospitalisation
-                                        @elseif ($item->type == 'admission')
-                                            {{ optional(optional(optional($item->admission)->prestationHospital)->prestationService)->libelle ?? 'Prestation Médicale' }}
+                                        @elseif ($item->type == 'admission' && $item->admission)
+                                            {{ $item->admission->prestations_label ?? 'Prestation Médicale' }}
                                         @endif
                                     </td>
                                     <td>
@@ -258,6 +270,8 @@
                 </div>
             </div>
         </div>
+    </div>
+</div>
 {{-- <div class="row pt-35">
     <div class="" style="width: 50%;">
         <canvas id="admission"></canvas>

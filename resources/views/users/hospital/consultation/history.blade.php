@@ -24,14 +24,20 @@
                     </thead>
                     <tbody>
                         @foreach ($consultations as $item)
+                            @php
+                                $motifLabel = $item->prestationHospital?->prestationService?->service?->libelle
+                                    ?? $item->prestationHospital?->prestationService?->libelle
+                                    ?? $item->admission?->prestations_label
+                                    ?? ($item->motif_consultation ?: 'Consultation');
+                            @endphp
                             <tr>
                                 <td>
-                                   {{ \Carbon\Carbon::parse($item->date_consultation)->format('d/m/Y') }} -
-                                    {{ heureFr($item->created_at) }}
+                                   {{ $item->date_consultation ? \Carbon\Carbon::parse($item->date_consultation)->format('d/m/Y') : '-' }} -
+                                    {{ $item->created_at ? heureFr($item->created_at) : '--:--' }}
                                 </td>
-                                <td><b>{{ $item->patient->code_patient }}</b></td>
+                                <td><b>{{ $item->patient?->code_patient ?? '-' }}</b></td>
 
-                                <td class="" style="width: 200px;"> {{ $item->prestationHospital->service->libelle ?? null}} </td>
+                                <td class="" style="width: 200px;">{{ $motifLabel }}</td>
 
                                 <td class="">
                                    @if ($item->status == 0)
@@ -39,17 +45,17 @@
                                     @else
                                         <span class="badge badge-success">Terminée</span> <br>
                                         <div style="padding-top: 5px;">
-                                            @if ($item->ordonnance_count > 0)
+                                            @if ($item->ordonnance_count > 0 && $item->ordonnance)
                                                 <a target="_blank"
                                                     href="{{ route('hospital.consultation.imprimer.post', ['ordonnance', $item->ordonnance->id]) }}"><span
                                                         class="badge badge-warning">Ordonnance</span></a>
                                             @endif
-                                            @if ($item->arret_count > 0)
+                                            @if ($item->arret_count > 0 && $item->arret)
                                                 <a style="padding-bottom: 5px;" target="_blank"
                                                     href="{{ route('hospital.consultation.imprimer.post', ['arret', $item->arret->id]) }}"><span
                                                         class="badge badge-primary">Arret de travail</span></a>
                                             @endif
-                                            @if ($item->examen_count > 0)
+                                            @if ($item->examen_count > 0 && $item->examen)
                                                 <a target="_blank"
                                                     href="{{ route('hospital.consultation.imprimer.post', ['examen', $item->examen->id]) }}"><span
                                                         class="badge badge-secondary">Bulletin d'examen</span></a>
@@ -58,7 +64,7 @@
                                     @endif
                                 </td>
                                 <td class="text-center">
-                                    @if ($item->status == 0)
+                                    @if ($item->status == 0 && $item->patient)
                                         <a href="{{ route('hospital.patient.detail', $item->patient->id) }}" class="btn btn-sm btn-info" title="info">
                                             <span class="">Info patient</span>
                                         </a>

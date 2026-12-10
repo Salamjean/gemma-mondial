@@ -79,9 +79,16 @@ class AdmissionController extends Controller
             'admission.patient.user',
             'admission.prestationHospital.prestationService.service',
             'admission.doctor.user',
+            'admission.doctor.serviceHospital.service',
+            'admission.infirmier.user',
+            'admission.infirmier.serviceHospital.service',
             'admission.cashier.user',
             'admission.hospital',
             'hospitalisation.consultation.patient.user',
+            'hospitalisation.consultation.doctor.user',
+            'hospitalisation.consultation.hospital',
+            'cashier.user',
+            'hospital',
             'typeAssurance',
             'assurance',
         ])->findOrFail($id);
@@ -100,8 +107,11 @@ class AdmissionController extends Controller
         }
 
         $response = new Response();
-        $response->setContent($pdf->output())->header('Content-Type', 'application/pdf');
-        $response->header('Content-Disposition', "inline; filename={$filename}");
+        $response->setContent($pdf->output())
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', "inline; filename={$filename}")
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache');
 
         return $response;
     }

@@ -21,13 +21,47 @@ class ConsultationRepository
      */
     public function today()
     {
-        return Consultation::where('hospital_id', auth()->user()->hospital->id)->where('date_consultation', date('Y-m-d'))->where('status', 0)->get();
+        $hospitalId = optional(auth()->user()->hospital)->id;
+        if (!$hospitalId) {
+            return collect();
+        }
+
+        return Consultation::where('hospital_id', $hospitalId)
+            ->where('date_consultation', date('Y-m-d'))
+            ->where('status', 0)
+            ->with([
+                'patient.user',
+                'doctor.user',
+                'infirmier.user',
+                'prestationHospital.prestationService.service',
+                'admission.prestationHospital.prestationService.service',
+            ])
+            ->orderByDesc('id')
+            ->get();
     }
 
     public function history()
     {
-     
-        return Consultation::orderByDESC("date_consultation")->where('hospital_id', auth()->user()->hospital->id)->Where('status', 1)->withCount(['ordonnance', 'arret', "examen"])->with("ordonnance", "arret", "examen")->get();
+        $hospitalId = optional(auth()->user()->hospital)->id;
+        if (!$hospitalId) {
+            return collect();
+        }
+
+        return Consultation::orderByDesc('date_consultation')
+            ->where('hospital_id', $hospitalId)
+            ->where('status', 1)
+            ->withCount(['ordonnance', 'arret', 'examen'])
+            ->with([
+                'ordonnance',
+                'arret',
+                'examen',
+                'patient.user',
+                'doctor.user',
+                'infirmier.user',
+                'prestationHospital.prestationService.service',
+                'admission.prestationHospital.prestationService.service',
+            ])
+            ->get();
     }
 
     public function show($id)

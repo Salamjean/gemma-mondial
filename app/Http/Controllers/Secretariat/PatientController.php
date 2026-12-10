@@ -67,6 +67,31 @@ class PatientController extends Controller
         return view("users.secretariat.patient.create");
     }
 
+    /**
+     * S'assure que les colonnes JSON multi-prestations et actes assurés existent sur la table admissions.
+     */
+    private function ensureAdmissionPrestationColumns(): void
+    {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('admissions')) {
+                $missingPrestations = !\Illuminate\Support\Facades\Schema::hasColumn('admissions', 'prestations_ids');
+                $missingAssured = !\Illuminate\Support\Facades\Schema::hasColumn('admissions', 'assured_prestations_ids');
+                if ($missingPrestations || $missingAssured) {
+                    \Illuminate\Support\Facades\Schema::table('admissions', function (\Illuminate\Database\Schema\Blueprint $table) use ($missingPrestations, $missingAssured) {
+                        if ($missingPrestations) {
+                            $table->json('prestations_ids')->nullable()->after('prestation_hopital_id');
+                        }
+                        if ($missingAssured) {
+                            $table->json('assured_prestations_ids')->nullable();
+                        }
+                    });
+                }
+            }
+        } catch (\Throwable $e) {
+            // Ignorer silencieusement si l'utilisateur DB n'a pas le privilège ALTER
+        }
+    }
+
     public function updatePatient(Request $request, $id)
     {
         $patient = Patient::findOrFail($id);
@@ -255,6 +280,14 @@ class PatientController extends Controller
             $isGtc = ($request->has('gratuite') && in_array($request->gratuite, ['gratuit', '1', 'on', 'true', 'oui', 'GTC', 'gtc'])) 
                 || ($request->input('is_gtc') == '1');
 
+            if (!$isGtc && $request->input('statut_assurance') === 'assure' && !$request->filled('type_assurance_id')) {
+                return response()->json([
+                    'errors' => [
+                        'type_assurance_id' => ['Veuillez sélectionner le type d\'assurance du patient avant de valider.'],
+                    ],
+                ], 422);
+            }
+
             $rawPrestations = $request->input('prestation_service_id');
             $prestationIds = is_array($rawPrestations)
                 ? array_values(array_filter(array_map('intval', $rawPrestations)))
@@ -274,6 +307,7 @@ class PatientController extends Controller
             $typeAssurance = null;
             $assuranceRate = 0.0;
             $partAssurance = 0.0;
+            $assuredIds = [];
             $noAssuranceInput = trim((string) ($request->input('no_assurance_admission') ?? $request->input('no_assurance') ?? ''));
 
             if ($isGtc) {
@@ -285,7 +319,16 @@ class PatientController extends Controller
                     if ($assuranceRate > 1) {
                         $assuranceRate = $assuranceRate / 100;
                     }
-                    $partAssurance = round($montantNormal * $assuranceRate);
+                    if ($request->input('has_assured_selection') == '1' && $prestationsHopital->isNotEmpty()) {
+                        $assuredIds = array_values(array_filter(array_map('intval', (array) $request->input('assured_prestation_ids', []))));
+                        $baseAssuree = (float) $prestationsHopital
+                            ->whereIn('id', $assuredIds)
+                            ->sum(fn ($p) => floatval($p->prix ?? 0));
+                    } else {
+                        $assuredIds = $prestationIds;
+                        $baseAssuree = $montantNormal;
+                    }
+                    $partAssurance = round($baseAssuree * $assuranceRate);
                     $montantAPayer = max(0, $montantNormal - $partAssurance);
                 } else {
                     $montantAPayer = $montantNormal;
@@ -317,8 +360,12 @@ class PatientController extends Controller
                 'mode_paiement' => $isGtc ? 'gtc' : null,
                 'motif_consultation' => $request->motif_consultation,
             ];
+            $this->ensureAdmissionPrestationColumns();
             if (\Illuminate\Support\Facades\Schema::hasColumn('admissions', 'prestations_ids')) {
                 $admissionData['prestations_ids'] = $prestationIds;
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('admissions', 'assured_prestations_ids')) {
+                $admissionData['assured_prestations_ids'] = ($typeAssurance && $partAssurance > 0) ? $assuredIds : [];
             }
             $admission = Admission::create($admissionData);
 
@@ -346,7 +393,7 @@ class PatientController extends Controller
             }
             $payment->save();
 
-            if ($typeAssurance) {
+            if ($typeAssurance && $partAssurance > 0) {
                 $assurance = new \App\Models\Assurance();
                 $assurance->reference = 'AS' . rand(10000000, 99999999);
                 $assurance->date = Carbon::now()->format('Y-m-d');
@@ -678,6 +725,8 @@ class PatientController extends Controller
             $isSoinsInfirmiers = preg_match('/infirmier|soin/i', $request->service_id) || $request->service_id == '4';
         }
 
+        $isParentPhone = $request->boolean('telephone_parent');
+
         $rules = [
             'name' => 'required',
             'prenom' => 'required',
@@ -694,12 +743,15 @@ class PatientController extends Controller
             'numero_identite' => ($request->type_piece === 'Pas de pièce')
                 ? 'nullable|unique:patients,numero_identite'
                 : 'required_with:type_piece|unique:patients,numero_identite',
-            'telephone' => 'required|unique:patients',
-            'contact2' => 'nullable|unique:patients',
+            'telephone' => $isParentPhone ? 'required' : 'required|unique:patients',
+            'contact2' => $isParentPhone ? 'nullable' : 'nullable|unique:patients',
             'admission_patient' => 'required',
             'prestation_service_id' => 'required_if:admission_patient,Oui',
             'infirmier_id' => 'required_if:admission_patient,Oui',
             'motif_consultation' => 'required_if:admission_patient,Oui',
+            'type_assurance_id' => ($request->admission_patient == 'Oui' && $request->input('statut_assurance') === 'assure')
+                ? 'required'
+                : 'nullable',
             'img_url' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'profession' => 'nullable',
             'num_cmu' => 'nullable',
@@ -719,12 +771,33 @@ class PatientController extends Controller
             'infirmier_id.required' => 'La sélection d\'un(e) infirmier(ère) est obligatoire.',
             'doctor_id.required' => 'La sélection d\'un médecin traitant est obligatoire pour ce service.',
             'prestation_service_id.required_if' => 'La sélection d\'une prestation médicale est obligatoire.',
+            'type_assurance_id.required' => 'Veuillez sélectionner le type d\'assurance du patient avant d\'enregistrer.',
+            'telephone.unique' => 'Ce numéro de téléphone est déjà enregistré. S\'il s\'agit d\'un enfant utilisant le numéro d\'un parent, cochez la case « Numéro d\'un parent / tuteur (enfant) ».',
+            'contact2.unique' => 'Ce second numéro de téléphone est déjà enregistré. Cochez « Numéro d\'un parent / tuteur (enfant) » s\'il appartient à un parent.',
         ];
 
         $validator = Validator::make($request->all(), $rules, $messages);
 
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        // Anti-doublon sur Nom + Prénom + Date de naissance quand le numéro d'un parent est partagé
+        if ($isParentPhone) {
+            $duplicateChild = Patient::where('birth_date', $request->birth_date)
+                ->whereHas('user', function ($q) use ($request) {
+                    $q->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim((string) $request->name))])
+                      ->whereRaw('LOWER(TRIM(prenom)) = ?', [mb_strtolower(trim((string) $request->prenom))]);
+                })
+                ->exists();
+
+            if ($duplicateChild) {
+                return response()->json([
+                    'errors' => [
+                        'name' => ['Un patient portant exactement ce nom, prénom et cette date de naissance est déjà enregistré.'],
+                    ],
+                ], 422);
+            }
         }
 
         $password = '1234';
@@ -819,6 +892,7 @@ class PatientController extends Controller
             $typeAssurance = null;
             $assuranceRate = 0.0;
             $partAssurance = 0.0;
+            $assuredIds = [];
             $noAssuranceInput = trim((string) ($request->input('no_assurance_admission') ?? $request->input('no_assurance') ?? ''));
 
             if ($isGtc) {
@@ -830,7 +904,16 @@ class PatientController extends Controller
                     if ($assuranceRate > 1) {
                         $assuranceRate = $assuranceRate / 100;
                     }
-                    $partAssurance = round($montantNormal * $assuranceRate);
+                    if ($request->input('has_assured_selection') == '1' && $prestationsHopital->isNotEmpty()) {
+                        $assuredIds = array_values(array_filter(array_map('intval', (array) $request->input('assured_prestation_ids', []))));
+                        $baseAssuree = (float) $prestationsHopital
+                            ->whereIn('id', $assuredIds)
+                            ->sum(fn ($p) => floatval($p->prix ?? 0));
+                    } else {
+                        $assuredIds = $prestationIds;
+                        $baseAssuree = $montantNormal;
+                    }
+                    $partAssurance = round($baseAssuree * $assuranceRate);
                     $montantAPayer = max(0, $montantNormal - $partAssurance);
                 } else {
                     $montantAPayer = $montantNormal;
@@ -862,8 +945,12 @@ class PatientController extends Controller
                 'mode_paiement' => $isGtc ? 'gtc' : null,
                 'motif_consultation' => $request->motif_consultation,
             ];
+            $this->ensureAdmissionPrestationColumns();
             if (\Illuminate\Support\Facades\Schema::hasColumn('admissions', 'prestations_ids')) {
                 $admissionData['prestations_ids'] = $prestationIds;
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('admissions', 'assured_prestations_ids')) {
+                $admissionData['assured_prestations_ids'] = ($typeAssurance && $partAssurance > 0) ? $assuredIds : [];
             }
             $admission = Admission::create($admissionData);
 
@@ -891,7 +978,7 @@ class PatientController extends Controller
             }
             $payment->save();
 
-            if ($typeAssurance) {
+            if ($typeAssurance && $partAssurance > 0) {
                 $assurance = new \App\Models\Assurance();
                 $assurance->reference = 'AS' . rand(10000000, 99999999);
                 $assurance->date = Carbon::now()->format('Y-m-d');

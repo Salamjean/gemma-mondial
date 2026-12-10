@@ -23,14 +23,34 @@
                     </thead>
                     <tbody>
                         @foreach ($consultations as $item)
+                            @php
+                                $motifLabel = $item->prestationHospital?->prestationService?->service?->libelle
+                                    ?? $item->prestationHospital?->prestationService?->libelle
+                                    ?? $item->admission?->prestations_label
+                                    ?? ($item->motif_consultation ?: 'Consultation');
+
+                                $agentName = trim(($item->doctor?->user?->name ?? '') . ' ' . ($item->doctor?->user?->prenom ?? ''));
+                                if ($agentName === '' && $item->infirmier?->user) {
+                                    $agentName = 'Inf. ' . trim(($item->infirmier->user->name ?? '') . ' ' . ($item->infirmier->user->prenom ?? ''));
+                                }
+                                if ($agentName === '') {
+                                    $agentName = 'Non assigné';
+                                }
+                            @endphp
                             <tr>
-                                <td><b>{{ $item->patient->code_patient }}</b></td>
+                                <td><b>{{ $item->patient?->code_patient ?? '-' }}</b></td>
                                 <td>
-                                    <a href="{{ route('hospital.patient.detail', $item->patient->id) }}">{{ $item->patient->user->name }}&nbsp; {{ $item->patient->user->prenom }}</a>
+                                    @if ($item->patient)
+                                        <a href="{{ route('hospital.patient.detail', $item->patient->id) }}">
+                                            {{ trim(($item->patient->user?->name ?? '') . ' ' . ($item->patient->user?->prenom ?? '')) ?: 'Patient' }}
+                                        </a>
+                                    @else
+                                        <span class="text-muted">Patient inconnu</span>
+                                    @endif
                                 </td>
-                                <td class="" style="width: 200px;"> {{ $item->prestationHospital->service->libelle }} </td>
+                                <td class="" style="width: 200px;">{{ $motifLabel }}</td>
                                 <td class="text-center">
-                                    {{ $item->doctor->user->name }}&nbsp; {{ $item->doctor->user->prenom }}
+                                    {{ $agentName }}
                                 </td>
                             </tr>
                         @endforeach

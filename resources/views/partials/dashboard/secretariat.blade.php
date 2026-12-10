@@ -734,13 +734,31 @@
                                                                         name="no_assurance_admission" placeholder="Ex: POL-123456">
                                                                 </div>
                                                             </div>
+                                                            <!-- Sélection des actes couverts par l'assurance -->
+                                                            <input type="hidden" name="has_assured_selection" id="has_assured_selection_dash" value="0">
+                                                            <div id="bloc_actes_assurance_dash" class="mt-2 p-2 bg-white rounded border" style="display: none;">
+                                                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom">
+                                                                    <div>
+                                                                        <span class="fw-bold fs-13 text-dark">
+                                                                            <i class="fa-solid fa-list-check text-primary me-1"></i>
+                                                                            Actes pris en charge par l'assurance
+                                                                        </span>
+                                                                        <small class="text-muted d-block">Décochez les actes sur lesquels l'assurance ne s'applique pas</small>
+                                                                    </div>
+                                                                    <div class="d-flex gap-1">
+                                                                        <button type="button" class="btn btn-xs btn-outline-primary" id="btn_check_all_actes_dash">Tout couvrir</button>
+                                                                        <button type="button" class="btn btn-xs btn-outline-secondary" id="btn_uncheck_all_actes_dash">Aucun</button>
+                                                                    </div>
+                                                                </div>
+                                                                <div id="actes_assurance_list_dash" class="row g-2"></div>
+                                                            </div>
                                                             <div class="row g-2 mt-2 p-2 bg-white rounded border">
                                                                 <div class="col-md-4">
                                                                     <small class="text-muted d-block">Montant total :</small>
                                                                     <strong id="assure_total_dash">0 Frs CFA</strong>
                                                                 </div>
                                                                 <div class="col-md-4">
-                                                                    <small class="text-success d-block">Part assurance (<span id="assure_taux_dash">0</span>%) :</small>
+                                                                    <small class="text-success d-block">Part assurance (<span id="assure_taux_dash">0</span>%<span id="assure_base_info_dash"></span>) :</small>
                                                                     <strong class="text-success" id="assure_part_dash">- 0 Frs CFA</strong>
                                                                 </div>
                                                                 <div class="col-md-4">
@@ -1238,6 +1256,17 @@
     }
     $('#editPatient').submit(function(e) {
         e.preventDefault();
+        var statutAss = $(this).find('input[name="statut_assurance"]:checked').val();
+        if (statutAss === 'assure' && !$('#type_assurance_id_dash').val()) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Type d\'assurance requis',
+                text: 'Veuillez sélectionner le type d\'assurance du patient avant de valider.',
+                confirmButtonColor: '#005AEC'
+            });
+            $('#type_assurance_id_dash').focus();
+            return;
+        }
         var $btn = $(this).find('button[type="submit"]');
         var originalHtml = $btn.html();
         $btn.prop('disabled', true).addClass('opacity-75').html('<i class="fa fa-spinner fa-spin me-2"></i> Mise à jour en cours...');
@@ -1374,12 +1403,56 @@
 
 
     $(document).ready(function() {
-        if ($.fn.select2) {
-            $('#prestation_service_id_up').select2({
-                placeholder: 'Sélectionner une ou plusieurs prestations',
-                allowClear: true,
-                width: '100%'
+        function attachSelect2SearchDash($select, placeholderText) {
+            $select.on('select2:open', function () {
+                setTimeout(function () {
+                    var $dropdown = $('.select2-container--open .select2-dropdown');
+                    if (!$dropdown.length || $dropdown.find('.s2-custom-search-box').length) return;
+                    var $box = $(
+                        '<div class="s2-custom-search-box p-2 border-bottom bg-light">' +
+                            '<input type="search" class="form-control form-control-sm s2-custom-search-input" placeholder="' + placeholderText + '" autocomplete="off">' +
+                        '</div>'
+                    );
+                    $dropdown.prepend($box);
+                    var $input = $box.find('.s2-custom-search-input');
+                    $input.on('input keyup', function () {
+                        var q = ($(this).val() || '').toLowerCase().trim();
+                        $dropdown.find('.select2-results__option').each(function () {
+                            var txt = ($(this).text() || '').toLowerCase();
+                            $(this).toggle(q === '' || txt.indexOf(q) !== -1);
+                        });
+                    });
+                    $input.on('mousedown click keydown', function (e) { e.stopPropagation(); });
+                    $input.trigger('focus');
+                }, 10);
             });
+        }
+
+        if ($.fn.select2) {
+            $('#service_id_up').select2({
+                placeholder: '-- Sélectionner un service --',
+                allowClear: true,
+                width: '100%',
+                minimumResultsForSearch: Infinity,
+                dropdownParent: $('#searchPatientDashboardModal'),
+                language: {
+                    noResults: function () { return 'Aucun service trouvé'; }
+                }
+            });
+            attachSelect2SearchDash($('#service_id_up'), 'Rechercher un service...');
+
+            $('#prestation_service_id_up').select2({
+                placeholder: 'Rechercher et sélectionner un ou plusieurs actes...',
+                allowClear: true,
+                closeOnSelect: false,
+                width: '100%',
+                minimumResultsForSearch: Infinity,
+                dropdownParent: $('#searchPatientDashboardModal'),
+                language: {
+                    noResults: function () { return 'Aucun acte trouvé'; }
+                }
+            });
+            attachSelect2SearchDash($('#prestation_service_id_up'), 'Rechercher un acte / prestation...');
         }
 
         // Charger les types d'assurance de l'hôpital
@@ -1401,6 +1474,84 @@
         });
 
         var currentBaseTotalDash = 0;
+        var checkedActesStateDash = {};
+
+        function renderAssuredActesDash(items) {
+            var $container = $('#actes_assurance_list_dash');
+            var $bloc = $('#bloc_actes_assurance_dash');
+            $container.empty();
+
+            if (!items || items.length === 0) {
+                $('#has_assured_selection_dash').val('0');
+                $bloc.hide();
+                return;
+            }
+
+            $('#has_assured_selection_dash').val('1');
+            $.each(items, function (i, item) {
+                var idStr = String(item.id);
+                var isChecked = checkedActesStateDash.hasOwnProperty(idStr) ? checkedActesStateDash[idStr] : true;
+                checkedActesStateDash[idStr] = isChecked;
+                var safeLabel = $('<div>').text(item.label).html();
+                var btnClass = isChecked ? 'bg-success text-white border-success' : 'bg-light text-secondary border';
+                var btnHtml = isChecked
+                    ? '<i class="fa-solid fa-shield-halved me-1"></i>Assuré'
+                    : '<i class="fa-solid fa-xmark me-1"></i>Non assuré';
+                var wrapBorder = isChecked ? 'border-success' : 'border-secondary-subtle';
+
+                $container.append(
+                    '<div class="col-12 col-sm-6 col-lg-3">' +
+                        '<label class="d-flex align-items-center justify-content-between gap-2 px-2 py-1 rounded-10 border ' + wrapBorder + ' mb-0 bg-white shadow-xs acte-pill-dash" style="cursor:pointer; min-height:34px; transition:all 0.15s ease;">' +
+                            '<input type="checkbox" class="d-none chk-acte-assure-dash" name="assured_prestation_ids[]" value="' + item.id + '" data-prix="' + item.prix + '"' + (isChecked ? ' checked' : '') + '>' +
+                            '<span class="text-truncate fs-12 fw-semibold text-dark" title="' + safeLabel + '">' + safeLabel + '</span>' +
+                            '<span class="d-inline-flex align-items-center gap-1 flex-shrink-0">' +
+                                '<span class="fs-11 fw-bold text-muted">' + (parseFloat(item.prix) || 0).toLocaleString('fr-FR') + ' F</span>' +
+                                '<span class="badge rounded-pill px-2 py-1 border acte-badge-dash ' + btnClass + '" style="font-size:10px; line-height:1;">' + btnHtml + '</span>' +
+                            '</span>' +
+                        '</label>' +
+                    '</div>'
+                );
+            });
+            $bloc.show();
+        }
+
+        function getAssuredBaseTotalDash() {
+            var $checks = $('#actes_assurance_list_dash .chk-acte-assure-dash');
+            if ($checks.length === 0) {
+                return currentBaseTotalDash;
+            }
+            var sum = 0;
+            $checks.filter(':checked').each(function () {
+                sum += parseFloat($(this).data('prix')) || 0;
+            });
+            return sum;
+        }
+
+        $(document).on('change', '.chk-acte-assure-dash', function () {
+            var idStr = String($(this).val());
+            var checked = $(this).is(':checked');
+            checkedActesStateDash[idStr] = checked;
+            var $label = $(this).closest('label');
+            var $badge = $label.find('.acte-badge-dash');
+            if (checked) {
+                $label.removeClass('border-secondary-subtle').addClass('border-success');
+                $badge.removeClass('bg-light text-secondary').addClass('bg-success text-white border-success')
+                    .html('<i class="fa-solid fa-shield-halved me-1"></i>Assuré');
+            } else {
+                $label.removeClass('border-success').addClass('border-secondary-subtle');
+                $badge.removeClass('bg-success text-white border-success').addClass('bg-light text-secondary')
+                    .html('<i class="fa-solid fa-xmark me-1"></i>Non assuré');
+            }
+            applyPricingDash(currentBaseTotalDash);
+        });
+
+        $('#btn_check_all_actes_dash').on('click', function () {
+            $('#actes_assurance_list_dash .chk-acte-assure-dash').prop('checked', true).trigger('change');
+        });
+
+        $('#btn_uncheck_all_actes_dash').on('click', function () {
+            $('#actes_assurance_list_dash .chk-acte-assure-dash').prop('checked', false).trigger('change');
+        });
 
         function applyPricingDash(baseTotal) {
             currentBaseTotalDash = parseFloat(baseTotal) || 0;
@@ -1421,10 +1572,16 @@
                 var opt = $('#type_assurance_id_dash').find('option:selected');
                 var rate = parseFloat(opt.data('rate')) || 0;
                 var pct = parseFloat(opt.data('pct')) || 0;
-                var partAssurance = Math.round(currentBaseTotalDash * rate);
+                var baseAssuree = getAssuredBaseTotalDash();
+                var partAssurance = Math.round(baseAssuree * rate);
                 var netPatient = Math.max(0, currentBaseTotalDash - partAssurance);
 
                 $('#assure_taux_dash').text(pct);
+                if (baseAssuree < currentBaseTotalDash && currentBaseTotalDash > 0) {
+                    $('#assure_base_info_dash').text(' sur ' + baseAssuree.toLocaleString('fr-FR') + ' Frs CFA');
+                } else {
+                    $('#assure_base_info_dash').text('');
+                }
                 $('#assure_part_dash').text('- ' + partAssurance.toLocaleString('fr-FR') + ' Frs CFA');
                 $('#assure_net_dash').text(netPatient.toLocaleString('fr-FR') + ' Frs CFA');
                 $('#prix_up').text('À payer (patient) : ' + netPatient.toLocaleString('fr-FR') + ' Frs CFA');
@@ -1448,22 +1605,28 @@
             }
 
             if (selectedIds.length === 0) {
+                renderAssuredActesDash([]);
                 applyPricingDash(0);
                 return;
             }
 
             var total = 0;
             var allHavePrice = true;
+            var items = [];
             selectedOptions.each(function() {
                 var p = $(this).data('prix');
+                var cleanLabel = ($(this).text() || '').replace(/\s*\([^)]*(FCFA|Frs CFA)\)\s*$/i, '').trim();
                 if (p === undefined || p === null || p === '') {
                     allHavePrice = false;
                 } else {
-                    total += parseFloat(p) || 0;
+                    var pv = parseFloat(p) || 0;
+                    total += pv;
+                    items.push({ id: $(this).val(), label: cleanLabel, prix: pv });
                 }
             });
 
             if (allHavePrice) {
+                renderAssuredActesDash(items);
                 applyPricingDash(total);
             } else {
                 $.ajax({
@@ -1474,6 +1637,10 @@
                     },
                     success: function(response) {
                         var prix = parseFloat(response.prix) || 0;
+                        var apiItems = Array.isArray(response.details)
+                            ? response.details.map(function (d) { return { id: d.id, label: d.libelle, prix: parseFloat(d.prix) || 0 }; })
+                            : [];
+                        renderAssuredActesDash(apiItems);
                         applyPricingDash(prix);
                     },
                     error: function() {

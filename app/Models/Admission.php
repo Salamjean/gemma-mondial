@@ -35,6 +35,7 @@ class Admission extends Model
 
     protected $casts = [
         'prestations_ids' => 'array',
+        'assured_prestations_ids' => 'array',
     ];
 
     public function prestationHospital(): BelongsTo
@@ -48,13 +49,40 @@ class Admission extends Model
     public function getPrestationsCollectionAttribute()
     {
         $ids = $this->prestations_ids;
+        if (is_string($ids)) {
+            $decoded = json_decode($ids, true);
+            $ids = is_array($decoded) ? $decoded : [];
+        }
         if (is_array($ids) && count($ids) > 0) {
-            return PrestationHospital::with('prestationService.service')->whereIn('id', $ids)->get();
+            $ids = array_values(array_filter(array_map('intval', $ids)));
+            if (count($ids) > 0) {
+                $found = PrestationHospital::with('prestationService.service')->whereIn('id', $ids)->get()->keyBy('id');
+                return collect($ids)->map(fn ($id) => $found->get($id))->filter()->values();
+            }
         }
         if ($this->prestationHospital) {
             return collect([$this->prestationHospital]);
         }
         return collect();
+    }
+
+    /**
+     * Retourne la liste des IDs de prestations couvertes par l'assurance, ou null si non renseignée (anciens dossiers).
+     */
+    public function getAssuredPrestationsIdsListAttribute(): ?array
+    {
+        $raw = $this->assured_prestations_ids;
+        if ($raw === null) {
+            return null;
+        }
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : null;
+        }
+        if (!is_array($raw)) {
+            return null;
+        }
+        return array_values(array_filter(array_map('intval', $raw)));
     }
 
     /**
