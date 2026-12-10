@@ -201,6 +201,79 @@
 
                                 <!-- Inputs cachés pour le formulaire -->
                                 <input type="hidden" name="mode_paiement" id="input_mode_paiement" value="espece">
+                                @if (!$isAdmission)
+                                    <input type="hidden" name="assure" id="input_assure" value="0">
+
+                                    <!-- SECTION ASSURANCE (UNIQUEMENT POUR HOSPITALISATION / MISE EN OBSERVATION) -->
+                                    <div class="form-section-block mb-25">
+                                        <div class="d-flex align-items-center justify-content-between mb-12">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="step-badge bg-primary text-white"><i class="fa-solid fa-shield-halved fs-10"></i></span>
+                                                <span class="section-title text-dark fw-bold fs-15">Prise en charge Assurance (Hospitalisation / Observation)</span>
+                                            </div>
+                                            <span class="text-muted fs-12">Appliquer une couverture si assuré</span>
+                                        </div>
+
+                                        <div class="row g-3">
+                                            <div class="col-sm-6 mb-2 mb-sm-0">
+                                                <div class="choice-btn is-active" id="btn_assure_non" onclick="selectAssurance(0)">
+                                                    <div class="choice-btn-icon bg-secondary-light text-secondary">
+                                                        <i class="fa-solid fa-user fs-18"></i>
+                                                    </div>
+                                                    <div class="choice-btn-text">
+                                                        <div class="choice-title">Non Assuré</div>
+                                                        <div class="choice-desc">Tarif normal (100% patient)</div>
+                                                    </div>
+                                                    <div class="choice-check">
+                                                        <i class="fa-solid fa-circle-check"></i>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <div class="choice-btn" id="btn_assure_oui" onclick="selectAssurance(1)">
+                                                    <div class="choice-btn-icon bg-primary-light text-primary">
+                                                        <i class="fa-solid fa-shield-halved fs-18"></i>
+                                                    </div>
+                                                    <div class="choice-btn-text">
+                                                        <div class="choice-title">Assuré</div>
+                                                        <div class="choice-desc">Appliquer une assurance</div>
+                                                    </div>
+                                                    <div class="choice-check">
+                                                        <i class="fa-solid fa-circle-check"></i>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div id="assureFields" class="collapsible-box p-20 rounded-16 mt-15" style="display: none;">
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <label for="type" class="form-label fw-bold text-dark fs-13 mb-1">
+                                                        Type d'assurance <span class="text-danger">*</span>
+                                                    </label>
+                                                    <select class="form-select custom-input-field" id="type" name="type">
+                                                        <option value="" data-info="0">-- Sélectionner une assurance --</option>
+                                                        @foreach ($assurances ?? [] as $ass)
+                                                            @php
+                                                                $rawRed = floatval($ass->reduction ?? 0);
+                                                                $pctRed = $rawRed > 1 ? $rawRed : round($rawRed * 100);
+                                                            @endphp
+                                                            <option value="{{ $ass->id }}" data-info="{{ $pctRed }}">
+                                                                {{ $ass->libelle }} ({{ $pctRed }}%)
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label for="no_assurance" class="form-label fw-bold text-dark fs-13 mb-1">
+                                                        N° Police / Carte d'assurance <span class="text-muted fw-normal fs-12">(Optionnel)</span>
+                                                    </label>
+                                                    <input type="text" class="form-control custom-input-field" id="no_assurance" name="no_assurance" placeholder="Ex: POL-123456">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endif
 
                                 <!-- SECTION 1 : MODE DE PAIEMENT -->
                                 <div class="form-section-block mb-25">
@@ -316,6 +389,19 @@
 
                                 <!-- SECTION 2 : MONTANT À PAYER PAR LE PATIENT -->
                                 <div class="financial-summary-box p-20 rounded-18 mb-25">
+                                    @if (!$isAdmission)
+                                        <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom" id="row_reduction" style="display: none !important;">
+                                            <div>
+                                                <span class="text-muted fs-12 d-block">Tarif normal : <strong>{{ number_format($prixInitial, 0, ',', ' ') }} FCFA</strong></span>
+                                                <span class="text-success fw-bold fs-13">
+                                                    <i class="fa-solid fa-shield-halved me-1"></i>Prise en charge Assurance (<span id="reduc_percent">0</span>%)
+                                                </span>
+                                            </div>
+                                            <div class="fw-bold text-success fs-16">
+                                                - <span id="reduc_montant">0</span> FCFA
+                                            </div>
+                                        </div>
+                                    @endif
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div>
                                             <span class="text-uppercase fw-bold fs-12 text-muted letter-spacing-1 d-block">Montant à payer par le patient</span>
@@ -667,7 +753,7 @@
                 if (btnNon) btnNon.classList.remove('is-active');
                 if (assureFields) assureFields.style.display = 'block';
                 if (typeSelect) typeSelect.required = true;
-                if (noAssuranceInput) noAssuranceInput.required = true;
+                if (noAssuranceInput) noAssuranceInput.required = false;
             } else {
                 if (btnNon) btnNon.classList.add('is-active');
                 if (btnOui) btnOui.classList.remove('is-active');

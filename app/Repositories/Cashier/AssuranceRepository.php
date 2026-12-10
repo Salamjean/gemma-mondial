@@ -36,16 +36,21 @@ class AssuranceRepository
 
         $type = TypeAssurance::findOrFail($payment['type_assurance_id']);
 
+        $rate = floatval($type->reduction ?? 0);
+        if ($rate > 1) {
+            $rate = $rate / 100;
+        }
+
         $assurance = new Assurance();
         $assurance->type = $payment['type'];
-        $assurance->reference = 'AS' . rand(00000000, 111111111);
+        $assurance->reference = 'AS' . rand(10000000, 99999999);
         $assurance->payment_id = $payment['id'];
         $assurance->hospital_id = Auth::user()->cashier->hospital_id;
         $assurance->date = Carbon::now()->format('Y-m-d');
         $assurance->caissiere_id = Auth::user()->cashier->id;
         $assurance->type_assurance_id = $payment['type_assurance_id'];
-        $assurance->prix = $payment['prix_normal'] * $type->reduction;
-        $assurance->percent = $type->reduction;
+        $assurance->prix = round(floatval($payment['prix_normal'] ?? 0) * $rate);
+        $assurance->percent = $rate;
 
         if ($payment['type'] == 'admission') {
             $data = Admission::find($payment['admission_id']);

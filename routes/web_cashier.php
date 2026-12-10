@@ -23,6 +23,7 @@ Route::middleware(['auth'])->group(function() {
                 Route::get('admission', 'AdmissionController@admission')->name('admission');
                 Route::get('hospitalisation', 'AdmissionController@hospitalisation')->name('hospitalisation');
                 Route::get('all', 'AdmissionController@all')->name('all');
+                Route::get('cancelled', 'AdmissionController@cancelled')->name('cancelled');
                 Route::get('show/{id}', 'AdmissionController@show')->name('show');
                 Route::get('details/{id}', 'AdmissionController@details')->name('details');
 
@@ -32,6 +33,8 @@ Route::middleware(['auth'])->group(function() {
 
             Route::prefix('payment')->name('payment.')->group(function () {
                 Route::put('validated/{id}', 'AdmissionController@validated')->name('validated');
+                Route::delete('cancel/{id}', [AdmissionController::class, 'cancel'])->name('cancel');
+                Route::post('reinstate/{id}', [AdmissionController::class, 'reinstate'])->name('reinstate');
                 Route::get('today', 'PaymentController@today')->name('today');
                 Route::get('valid', 'PaymentController@valid')->name('valid');
                 Route::get('history', 'PaymentController@history')->name('history');

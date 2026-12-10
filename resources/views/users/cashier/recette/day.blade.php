@@ -320,6 +320,15 @@
                                             <a href="{{ route('cashier.payment.imprimer', ['id' => $item->id, 'format' => 'a4']) }}" target="_blank" class="btn btn-sm btn-info" title="Imprimer reçu A4">
                                                 <i class="fa-solid fa-print"></i>
                                             </a>
+                                            <form action="{{ \Illuminate\Support\Facades\Route::has('cashier.payment.cancel') ? route('cashier.payment.cancel', $item->id) : url('/cashier/payment/cancel/' . $item->id) }}"
+                                                method="POST" class="d-inline"
+                                                onsubmit="return confirm('Voulez-vous vraiment annuler cet encaissement ? Il sera retiré de la recette du jour.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-danger" title="Annuler l'encaissement">
+                                                    <i class="fa-solid fa-ban"></i>
+                                                </button>
+                                            </form>
                                         </div>
                                     </td>
                                 </tr>

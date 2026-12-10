@@ -32,12 +32,13 @@ class AdmissionRepository
         $cashierId = optional($cashier)->id;
         $hospitalId = optional($cashier)->hospital_id;
 
-        $query = Payment::where(function ($q) use ($cashierId, $hospitalId) {
-            $q->where('caissiere_id', $cashierId);
-            if ($hospitalId) {
-                $q->orWhere('hospital_id', $hospitalId);
-            }
-        });
+        $query = Payment::where('status', '!=', 'cancelled')
+            ->where(function ($q) use ($cashierId, $hospitalId) {
+                $q->where('caissiere_id', $cashierId);
+                if ($hospitalId) {
+                    $q->orWhere('hospital_id', $hospitalId);
+                }
+            });
 
         if ($type !== 'all') {
             $query->where('type', $type);
@@ -53,6 +54,34 @@ class AdmissionRepository
             'hospitalisation.consultation.doctor.user',
             'hospitalisation.consultation.admission.prestationHospital.prestationService.service',
         ])->orderBy('id', 'DESC')->get();
+    }
+
+    public function cancelledPayments()
+    {
+        $cashier = Auth::user()->cashier;
+        $cashierId = optional($cashier)->id;
+        $hospitalId = optional($cashier)->hospital_id;
+
+        return Payment::where('status', 'cancelled')
+            ->where(function ($q) use ($cashierId, $hospitalId) {
+                $q->where('caissiere_id', $cashierId);
+                if ($hospitalId) {
+                    $q->orWhere('hospital_id', $hospitalId);
+                }
+            })
+            ->with([
+                'admission.patient.user',
+                'admission.prestationHospital.prestationService.service',
+                'admission.doctor.user',
+                'admission.infirmier.user',
+                'admission.consultation.bulletinExamen.examens',
+                'hospitalisation.consultation.patient.user',
+                'hospitalisation.consultation.doctor.user',
+                'hospitalisation.consultation.admission.prestationHospital.prestationService.service',
+            ])
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->get();
     }
 
 
@@ -112,18 +141,27 @@ class AdmissionRepository
 
     public function assure($id, Request $request)
     {
-
         $request->validate([
             'type' => 'required',
-            'no_assurance' => 'required'
+            'no_assurance' => 'nullable|string|max:191'
         ]);
 
         $payment = Payment::findOrFail($id);
         $type = TypeAssurance::findOrFail($request->type);
+        $rate = floatval($type->reduction ?? 0);
+        if ($rate > 1) {
+            $rate = $rate / 100;
+        }
+
+        $basePrix = floatval($payment->prix_normal ?? $payment->prix ?? 0);
+        $partAssurance = round($basePrix * $rate);
+
         $payment->type_assurance_id = $type->id;
-        $payment->prix_normal = $payment->prix ;
-        $payment->prix = $payment->prix - ($type->reduction * $payment->prix);
-        $payment->no_assurance = $request->no_assurance;
+        if ($request->filled('no_assurance')) {
+            $payment->no_assurance = trim((string) $request->input('no_assurance'));
+        }
+        $payment->prix_normal = $basePrix;
+        $payment->prix = max(0, $basePrix - $partAssurance);
         $payment->save();
 
         return ['status' => 'success', 'data' => $payment];

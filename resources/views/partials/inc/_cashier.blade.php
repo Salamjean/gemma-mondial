@@ -139,3 +139,12 @@
         </li>
     </ul>
 </li>
+<li>
+    <a href="{{ \Illuminate\Support\Facades\Route::has('cashier.admission.cancelled') ? route('cashier.admission.cancelled') : url('/cashier/admission/cancelled') }}"
+        class="{{ routeActive('cashier.admission.cancelled') }}">
+        <i class="fa-solid fa-ban text-danger">
+            <span class="path1"></span><span class="path2"></span>
+        </i>
+        <span>Paiements annulés</span>
+    </a>
+</li>

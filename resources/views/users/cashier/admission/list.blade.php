@@ -1,4 +1,4 @@
-@extends('layouts.dashboard', ['title' => 'Liste des Patients pour une consultation'])
+@extends('layouts.dashboard', ['title' => ($type ?? '') == 'cancelled' ? 'Paiements annulés' : 'Liste des Patients pour une consultation'])
 
 @section('content')
     <div class="row">
@@ -12,6 +12,8 @@
                                         ADMISSIONS ET HOSPITALISATIONS
                                     @elseif ($type == 'admission')
                                         ADMISSIONS
+                                    @elseif ($type == 'cancelled')
+                                        PAIEMENTS ANNULÉS
                                     @else
                                         HOSPITALISATIONS
                                     @endif
@@ -129,12 +131,23 @@
                                                     data-bs-placement="bottom" title="approuvé">
                                                     <i class="d-flex no-block fa fa-check-circle text-success"></i>
                                                 </a>
+                                            @elseif ($item->status == 'cancelled')
+                                                <span class="badge badge-danger">Annulé</span>
                                             @else
                                                 <span class="badge badge-warning">Paiement en attente</span>
                                             @endif
                                         </td>
                                         <td class="text-center">
-                                            @if ($item->status == 'pending')
+                                            @if ($item->status == 'cancelled')
+                                                <form action="{{ \Illuminate\Support\Facades\Route::has('cashier.payment.reinstate') ? route('cashier.payment.reinstate', $item->id) : url('/cashier/payment/reinstate/' . $item->id) }}"
+                                                    method="POST" class="d-inline"
+                                                    onsubmit="return confirm('Réintégrer cette facture pour la valider à nouveau sur la page d\'encaissement ?');">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-warning fw-semibold" title="Réintégrer et valider à nouveau">
+                                                        <i class="fa-solid fa-rotate-left me-1"></i> Réintégrer
+                                                    </button>
+                                                </form>
+                                            @elseif ($item->status == 'pending')
                                                 <a class="btn btn-sm btn-info"
                                                     href="{{ route('cashier.admission.show', $item->id) }}"
                                                     style="cursor: pointer" data-bs-toggle="tooltip"
@@ -153,6 +166,15 @@
                                                         data-bs-placement="bottom" title="Imprimer reçu A4">
                                                         <i class="fa-solid fa-print"></i>
                                                     </a>
+                                                    <form action="{{ \Illuminate\Support\Facades\Route::has('cashier.payment.cancel') ? route('cashier.payment.cancel', $item->id) : url('/cashier/payment/cancel/' . $item->id) }}"
+                                                        method="POST" class="d-inline"
+                                                        onsubmit="return confirm('Voulez-vous vraiment annuler cet encaissement ? Il sera retiré des recettes.');">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="btn btn-sm btn-danger" title="Annuler l'encaissement">
+                                                            <i class="fa-solid fa-ban"></i>
+                                                        </button>
+                                                    </form>
                                                 </div>
                                             @endif
                                         </td>
