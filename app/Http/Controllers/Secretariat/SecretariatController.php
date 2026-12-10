@@ -63,6 +63,8 @@ class SecretariatController extends Controller
     {
         return optional(Auth::user()->secretariat)->hospital_id 
             ?? optional(optional(Auth::user()->secretariat)->hospital)->id 
+            ?? optional(Auth::user()->cashier)->hospital_id 
+            ?? optional(optional(Auth::user()->cashier)->hospital)->id 
             ?? optional(Auth::user()->infirmier)->hospital_id 
             ?? optional(Auth::user()->doctor)->hospital_id 
             ?? optional(Auth::user()->hospital)->id 

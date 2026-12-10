@@ -398,6 +398,7 @@
                                                     <label for="service_id" class="form-label fw-bold"> Service :
                                                         <span class="danger">*</span> </label>
                                                     <select class="form-select" id="service_id" name="service_id">
+                                                        <option value="">-- Sélectionner un service --</option>
                                                     </select>
                                                 </div>
                                             </div>
@@ -592,6 +593,7 @@
         </div>
     </form>
 </div>
+@push('js')
 <script src="{{ asset('js/corrections-ultimes.js') }}"></script>
 <script>
     const serviceId = document.getElementById("service_id");
@@ -612,11 +614,9 @@
         }
     }
 
-    if (serviceId) {
-        serviceId.addEventListener("change", function (e) {
-            checkServiceDoctorVisibility(serviceId.value);
-        });
-    }
+    $(document).on('change', '#service_id', function () {
+        checkServiceDoctorVisibility($(this).val());
+    });
     // pays
     const country = document.getElementById("pays")
     const precision = document.getElementById("precision")
@@ -1261,14 +1261,23 @@
             success: function (response) {
                 var servicelist = $('#service_id');
                 servicelist.empty();
-                servicelist.append('<option value="">Selectionner</option>');
+                servicelist.append('<option value="">-- Sélectionner un service --</option>');
 
-                $.each(response, function (key, service) {
-                    var libelle = (service.service && service.service.libelle) ? service.service.libelle : ('Service #' + service.id);
-                    servicelist.append('<option value="' + libelle + '">' + libelle + '</option>');
-                });
+                if (Array.isArray(response)) {
+                    $.each(response, function (key, service) {
+                        var libelle = (service && service.service && service.service.libelle)
+                            ? service.service.libelle
+                            : ('Service #' + service.id);
+                        servicelist.append('<option value="' + libelle + '">' + libelle + '</option>');
+                    });
+                }
+
+                // Rafraîchir Select2 après chargement asynchrone des services
+                servicelist.trigger('change.select2');
             },
-            error: function (xhr) { }
+            error: function (xhr) {
+                console.error('Erreur chargement services hôpital :', xhr.status, xhr.responseText);
+            }
         });
     });
 
@@ -1303,6 +1312,7 @@
         }
     });
 </script>
+@endpush
 <script>
     // ==============================================
     // SYSTÈME D'EMPREINTES DIGITALES - SIMPLE ET FONCTIONNEL
