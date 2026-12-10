@@ -63,8 +63,11 @@
 
                                         </td>
                                         <td>
-                                            <i>{{ $item->price }} FCFA</i>
-
+                                            @if ($item->type == 'hospitalisation')
+                                                <b class="text-success">0 FCFA</b>
+                                            @else
+                                                <i>{{ number_format((float) ($item->price ?? 0), 0, ',', ' ') }} FCFA</i>
+                                            @endif
                                         </td>
                                         <td class="text-center">
                                             <span class="p-1 badge-warning rounded-3">
@@ -77,7 +80,7 @@
                                                     href="{{ route('pharmacy.payment.show', $item->id) }}"
                                                     style="cursor: pointer" data-bs-toggle="tooltip"
                                                     data-bs-placement="bottom" title="Valider">
-                                                    Procéder au paiement
+                                                    {{ $item->type == 'hospitalisation' ? 'Valider (décompte stock)' : 'Procéder au paiement' }}
                                                 </a>
                                             @endif
                                         </td>
