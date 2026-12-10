@@ -414,23 +414,43 @@
                                             <th>
                                                 P. Total (FCFA)
                                             </th>
+                                            @if ($payment->status !== 'success')
+                                                <th class="text-center" style="width: 110px;">Action</th>
+                                            @endif
                                         </tr>
-                                        @foreach ($payment->hospitalisationDrugRequested?->therapeutiqueProtocols ?? [] as $prescription)
+                                        @forelse ($payment->hospitalisationDrugRequested?->therapeutiqueProtocols ?? [] as $prescription)
                                             <tr>
                                                 <td>{{ $prescription->drugHospital?->drug?->name ?? 'Médicament' }}</td>
                                                 <td>{{ $prescription->quantity ?? 1 }}</td>
-                                                <td>{{ $payment->price == 0 ? '0 FCFA' : (number_format((float) ($prescription->drugHospital?->price ?? 0), 0, ',', ' ') . ' FCFA') }}</td>
-                                                <td>{{ $payment->price == 0 ? '0 FCFA' : (number_format((float) ($prescription->drugHospital?->price ?? 0) * intval($prescription->quantity ?? 1), 0, ',', ' ') . ' FCFA') }}</td>
+                                                <td>0 FCFA</td>
+                                                <td>0 FCFA</td>
+                                                @if ($payment->status !== 'success')
+                                                    <td class="text-center">
+                                                        <form action="{{ \Illuminate\Support\Facades\Route::has('pharmacy.payment.protocol.remove') ? route('pharmacy.payment.protocol.remove', $prescription->id) : url('/pharmacy/payment/protocol-item/' . $prescription->id) }}"
+                                                            method="POST" class="d-inline"
+                                                            onsubmit="return confirm('Voulez-vous vraiment retirer ce produit du protocole ?');">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="btn btn-xs btn-danger" title="Retirer ce produit du protocole">
+                                                                <i class="fa-solid fa-trash-can me-1"></i> Retirer
+                                                            </button>
+                                                        </form>
+                                                    </td>
+                                                @endif
                                             </tr>
-                                        @endforeach
+                                        @empty
+                                            <tr>
+                                                <td colspan="{{ $payment->status !== 'success' ? 5 : 4 }}" class="text-center text-muted py-3">
+                                                    Aucun produit restant dans ce protocole.
+                                                </td>
+                                            </tr>
+                                        @endforelse
 
                                         <tr>
                                             <th>Montant à payer</th>
-                                            <td colspan="3" class="text-info fw-bold fs-4 text-end">
-                                                {{ number_format((float) ($payment->price ?? 0), 0, ',', ' ') }} FCFA
-                                                @if ((float) ($payment->price ?? 0) == 0)
-                                                    <small class="d-block fs-12 text-success fw-normal">Protocole médecin — décompte du stock uniquement</small>
-                                                @endif
+                                            <td colspan="{{ $payment->status !== 'success' ? 4 : 3 }}" class="text-info fw-bold fs-4 text-end">
+                                                0 FCFA
+                                                <small class="d-block fs-12 text-success fw-normal">Protocole médecin — décompte du stock uniquement</small>
                                             </td>
                                         </tr>
                                     </tbody>

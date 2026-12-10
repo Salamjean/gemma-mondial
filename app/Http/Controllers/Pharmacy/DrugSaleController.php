@@ -91,6 +91,9 @@ class DrugSaleController extends Controller
             // Gestion du stock avant de valider le paiement
             $this->updateDrugStock($payment);
 
+            if ($payment->type == 'hospitalisation') {
+                $payment->price = 0;
+            }
             $payment->status = 'success';
             $payment->pharmacy_id = Auth::user()->pharmacy->id;
             $payment->save();
@@ -109,6 +112,35 @@ class DrugSaleController extends Controller
 
         } catch (\Exception $e) {
             return back()->with('error', 'Erreur lors du paiement: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Retire un médicament d'un protocole en attente côté pharmacie
+     */
+    public function removeProtocolItem($id)
+    {
+        try {
+            $hospitalId = Auth::user()->pharmacy->hospital_id;
+            $protocol = \App\Models\TherapeutiqueProtocol::findOrFail($id);
+
+            $sale = DrugSale::where('hospitalisation_drug_requested_id', $protocol->hospitalisation_drug_requested_id)
+                ->where('hospital_id', $hospitalId)
+                ->first();
+
+            if (!$sale) {
+                return back()->with('error', 'Protocole introuvable pour votre établissement.');
+            }
+
+            if ($sale->status === 'success') {
+                return back()->with('error', 'Impossible de retirer un produit d\'un protocole déjà validé.');
+            }
+
+            $protocol->delete();
+
+            return back()->with('success', 'Produit retiré du protocole avec succès.');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Erreur lors de la suppression du produit : ' . $e->getMessage());
         }
     }
 

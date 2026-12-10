@@ -370,7 +370,7 @@
                             <div class="col-xs-12 d-flex justify-content-between">
                                 <div class="badge badge-warning" style="font-size: 15px;">PRODUITS A FOURNIR</div>
                                 <div class=" " style="font-size: 15px;">Demande de <span class="text-primary">
-                                        {{ $payment->hospitalisationDrugRequested->hospitalisation->consultation->doctor->user->name . ' ' . $payment->hospitalisationDrugRequested->hospitalisation->consultation->doctor->user->prenom }}</span>
+                                        {{ trim(($payment->hospitalisationDrugRequested?->hospitalisation?->consultation?->doctor?->user?->name ?? '') . ' ' . ($payment->hospitalisationDrugRequested?->hospitalisation?->consultation?->doctor?->user?->prenom ?? '')) ?: 'Médecin' }}</span>
                                 </div>
                             </div>
                         </div>
@@ -388,20 +388,20 @@
                                                 P. Total (FCFA)
                                             </th>
                                         </tr>
-                                        @foreach ($payment->hospitalisationDrugRequested->therapeutiqueProtocols as $prescription)
+                                        @foreach ($payment->hospitalisationDrugRequested?->therapeutiqueProtocols ?? [] as $prescription)
                                             <tr>
-                                                <td>{{ $prescription->drugHospital->drug->name }}</td>
-                                                <td>{{ $prescription->quantity }}</td>
-                                                <td>{{ $prescription->drugHospital->price . ' FCFA' ?? '' }}</td>
-                                                <td>{{ $prescription->drugHospital->price ? $prescription->drugHospital->price * intval($prescription->quantity) . ' FCFA' : '' }}
-                                                </td>
+                                                <td>{{ $prescription->drugHospital?->drug?->name ?? 'Médicament' }}</td>
+                                                <td>{{ $prescription->quantity ?? 1 }}</td>
+                                                <td>0 FCFA</td>
+                                                <td>0 FCFA</td>
                                             </tr>
                                         @endforeach
 
                                         <tr>
                                             <th>Montant à payer</th>
                                             <td colspan="3" class="text-info fw-bold fs-4 text-end">
-                                                {{ number_format($payment->price, null, 0, ' ') }} FCFA
+                                                0 FCFA
+                                                <small class="d-block fs-12 text-success fw-normal">Protocole médecin — décompte du stock uniquement</small>
                                             </td>
                                         </tr>
                                     </tbody>

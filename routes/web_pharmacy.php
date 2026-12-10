@@ -24,6 +24,7 @@ Route::middleware(['auth'])->group(function () {
                 Route::get('show/{id}', [DrugSaleController::class, 'show'])->name('show');
                 Route::get('detail/{id}', [DrugSaleController::class, 'detail'])->name('detail');
                 Route::get('pay/{id}', [DrugSaleController::class, 'pay'])->name('pay');
+                Route::delete('protocol-item/{id}', [DrugSaleController::class, 'removeProtocolItem'])->name('protocol.remove');
 
                 Route::get('impression/{id}', [DrugSaleController::class, 'payImpression'])->name('payImpression');
 
