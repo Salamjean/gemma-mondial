@@ -21,9 +21,12 @@ Route::middleware(['auth'])->group(function () {
                 Route::post('direct', [DrugSaleController::class, 'storeDirectSale'])->name('direct.store');
                 Route::get('pending', [DrugSaleController::class, 'pending'])->name('pending');
                 Route::get('history', [DrugSaleController::class, 'history'])->name('history');
+                Route::get('cancelled', [DrugSaleController::class, 'cancelled'])->name('cancelled');
                 Route::get('show/{id}', [DrugSaleController::class, 'show'])->name('show');
                 Route::get('detail/{id}', [DrugSaleController::class, 'detail'])->name('detail');
                 Route::get('pay/{id}', [DrugSaleController::class, 'pay'])->name('pay');
+                Route::delete('cancel/{id}', [DrugSaleController::class, 'cancel'])->name('cancel');
+                Route::post('reinstate/{id}', [DrugSaleController::class, 'reinstate'])->name('reinstate');
                 Route::delete('protocol-item/{id}', [DrugSaleController::class, 'removeProtocolItem'])->name('protocol.remove');
 
                 Route::get('impression/{id}', [DrugSaleController::class, 'payImpression'])->name('payImpression');

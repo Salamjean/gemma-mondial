@@ -164,6 +164,15 @@
                                                     <i class="fa-solid fa-print"></i>
                                                 </a>
                                             @endif
+                                            <form action="{{ \Illuminate\Support\Facades\Route::has('pharmacy.payment.cancel') ? route('pharmacy.payment.cancel', $item->id) : url('/pharmacy/payment/cancel/' . $item->id) }}"
+                                                method="POST" class="d-inline"
+                                                onsubmit="return confirm('Voulez-vous vraiment annuler cette vente ? Le stock sera restauré.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-danger" title="Annuler la vente">
+                                                    <i class="fa-solid fa-ban"></i>
+                                                </button>
+                                            </form>
                                         </div>
                                     </td>
                                 </tr>

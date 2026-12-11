@@ -58,3 +58,12 @@
         </li>
     </ul>
 </li>
+<li>
+    <a href="{{ \Illuminate\Support\Facades\Route::has('pharmacy.payment.cancelled') ? route('pharmacy.payment.cancelled') : url('/pharmacy/payment/cancelled') }}"
+        class="{{ routeActive('pharmacy.payment.cancelled') }}">
+        <i class="fa-solid fa-ban text-danger">
+            <span class="path1"></span><span class="path2"></span>
+        </i>
+        <span>Ventes annulées</span>
+    </a>
+</li>

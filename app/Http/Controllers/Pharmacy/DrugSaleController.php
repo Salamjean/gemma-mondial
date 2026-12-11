@@ -32,20 +32,44 @@ class DrugSaleController extends Controller
     {
         $hospitalId = Auth::user()->pharmacy->hospital_id;
         $payments = DrugSale::where('hospital_id', $hospitalId)
+            ->where('status', '!=', 'cancelled')
             ->where(function ($q) {
                 $q->whereDate('created_at', '<', date('Y-m-d'))
                   ->orWhere('status', 'success');
             })
             ->with('careRequested')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
 
-        return view('users.pharmacist.sale.history', compact('payments'));
+        return view('users.pharmacist.sale.history', [
+            'payments' => $payments,
+            'isCancelledPage' => false,
+        ]);
+    }
+
+    public function cancelled()
+    {
+        $hospitalId = Auth::user()->pharmacy->hospital_id;
+        $payments = DrugSale::where('hospital_id', $hospitalId)
+            ->where('status', 'cancelled')
+            ->with('careRequested', 'ordonnance.consultation.patient.user', 'hospitalisationDrugRequested.hospitalisation.consultation.patient.user')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->get();
+
+        return view('users.pharmacist.sale.history', [
+            'payments' => $payments,
+            'isCancelledPage' => true,
+        ]);
     }
 
     public function indicate()
     {
-
-        $payments = DrugSale::where('pharmacy_id', Auth::user()->pharmacy->id)->whereDate('created_at', date('Y-m-d'))->get();
+        $payments = DrugSale::where('pharmacy_id', Auth::user()->pharmacy->id)
+            ->where('status', 'success')
+            ->whereDate('created_at', date('Y-m-d'))
+            ->get();
         $phamarcy = Auth::user()->pharmacy;
 
         $pdf = Pdf::loadView('users.pharmacist.indicate', ['payments' => $payments, 'pharmacy' => $phamarcy]);
@@ -141,6 +165,165 @@ class DrugSaleController extends Controller
             return back()->with('success', 'Produit retiré du protocole avec succès.');
         } catch (\Throwable $e) {
             return back()->with('error', 'Erreur lors de la suppression du produit : ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Annule une vente déjà validée à la pharmacie et remet les médicaments en stock
+     */
+    public function cancel($id)
+    {
+        try {
+            $hospitalId = Auth::user()->pharmacy->hospital_id;
+            $sale = DrugSale::findOrFail($id);
+
+            if ($hospitalId && $sale->hospital_id && (int) $sale->hospital_id !== (int) $hospitalId) {
+                return back()->with('error', 'Action non autorisée pour cet établissement.');
+            }
+
+            if ($sale->status === 'cancelled') {
+                return back()->with('info', 'Cette vente est déjà annulée.');
+            }
+
+            if ($sale->status !== 'success') {
+                return back()->with('error', 'Impossible d\'annuler un paiement en attente. Seules les ventes validées peuvent être annulées.');
+            }
+
+            // Remettre les quantités en stock
+            $this->restoreDrugStock($sale, $hospitalId);
+
+            $sale->status = 'cancelled';
+            $sale->save();
+
+            if ($sale->type === 'care_requested' && $sale->care_requested_id) {
+                $care = CareRequested::find($sale->care_requested_id);
+                if ($care) {
+                    $care->status = 'pending';
+                    $care->save();
+                }
+            }
+
+            try {
+                if (class_exists(\App\Services\AuditLogService::class)) {
+                    \App\Services\AuditLogService::log(
+                        'ANNULATION_VENTE_PHARMACIE',
+                        'PHARMACIE',
+                        "Annulation de la vente pharmacie #{$sale->id} ({$sale->type}) de {$sale->price} FCFA",
+                        ['drug_sale_id' => $sale->id, 'type' => $sale->type, 'price' => $sale->price]
+                    );
+                }
+            } catch (\Throwable $e) {
+                // Ignorer si l'audit échoue
+            }
+
+            return back()->with('success', 'Vente annulée avec succès. Le stock a été restauré.');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Erreur lors de l\'annulation : ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Réintègre une vente annulée côté pharmacie
+     */
+    public function reinstate($id)
+    {
+        try {
+            $hospitalId = Auth::user()->pharmacy->hospital_id;
+            $sale = DrugSale::findOrFail($id);
+
+            if ($hospitalId && $sale->hospital_id && (int) $sale->hospital_id !== (int) $hospitalId) {
+                return back()->with('error', 'Action non autorisée pour cet établissement.');
+            }
+
+            if ($sale->status !== 'cancelled') {
+                return back()->with('info', 'Seule une vente annulée peut être réintégrée.');
+            }
+
+            if ($sale->type === 'direct') {
+                // Vérifier puis redéduire le stock pour les ventes directes
+                $items = is_array($sale->items) ? $sale->items : [];
+                $toDeduct = [];
+                foreach ($items as $item) {
+                    $qty = max(1, (int) ($item['quantity'] ?? 1));
+                    $dh = !empty($item['drug_hospital_id'])
+                        ? DrugHospital::where('id', $item['drug_hospital_id'])->where('hospital_id', $hospitalId)->first()
+                        : (!empty($item['drug_id']) ? DrugHospital::where('drug_id', $item['drug_id'])->where('hospital_id', $hospitalId)->first() : null);
+
+                    if ($dh) {
+                        if ($dh->quantity < $qty) {
+                            return back()->with('error', "Stock insuffisant pour réintégrer « " . ($item['name'] ?? 'Médicament') . " » (disponible : {$dh->quantity}, demandé : {$qty}).");
+                        }
+                        $toDeduct[] = ['model' => $dh, 'qty' => $qty];
+                    }
+                }
+                foreach ($toDeduct as $entry) {
+                    $entry['model']->quantity -= $entry['qty'];
+                    $entry['model']->save();
+                }
+
+                $sale->status = 'success';
+                $sale->save();
+
+                return redirect()->route('pharmacy.payment.history')
+                    ->with('success', 'Vente réintégrée avec succès et stock mis à jour.');
+            }
+
+            // Pour les autres types (protocole / ordonnance / soins), repasser en attente et ouvrir la page de validation
+            $sale->status = 'pending';
+            $sale->save();
+
+            return redirect()->route('pharmacy.payment.show', $sale->id)
+                ->with('success', 'Vente réintégrée. Veuillez la valider à nouveau ci-dessous.');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Erreur lors de la réintégration : ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Restaure le stock de médicaments lors de l'annulation d'une vente
+     */
+    private function restoreDrugStock(DrugSale $sale, $hospitalId): void
+    {
+        if ($sale->type === 'direct') {
+            $items = is_array($sale->items) ? $sale->items : [];
+            foreach ($items as $item) {
+                $qty = max(1, (int) ($item['quantity'] ?? 1));
+                $dh = !empty($item['drug_hospital_id'])
+                    ? DrugHospital::where('id', $item['drug_hospital_id'])->where('hospital_id', $hospitalId)->first()
+                    : (!empty($item['drug_id']) ? DrugHospital::where('drug_id', $item['drug_id'])->where('hospital_id', $hospitalId)->first() : null);
+                if ($dh) {
+                    $dh->quantity += $qty;
+                    $dh->save();
+                }
+            }
+        } elseif ($sale->type === 'hospitalisation' && $sale->hospitalisationDrugRequested) {
+            $protocols = $sale->hospitalisationDrugRequested->therapeutiqueProtocols()->get();
+            foreach ($protocols as $protocol) {
+                $qty = max(1, (int) ($protocol->quantity ?? 1));
+                $dh = !empty($protocol->drug_hospital_id)
+                    ? DrugHospital::find($protocol->drug_hospital_id)
+                    : (!empty($protocol->drug_id) ? DrugHospital::where('drug_id', $protocol->drug_id)->where('hospital_id', $hospitalId)->first() : null);
+                if ($dh) {
+                    $dh->quantity += $qty;
+                    $dh->save();
+                }
+            }
+        } elseif ($sale->type === 'care_requested' && $sale->careRequested) {
+            foreach ($sale->careRequested->careRequestedDrugs()->get() as $drugItem) {
+                $dh = DrugHospital::where('drug_id', $drugItem->drug_id)->where('hospital_id', $hospitalId)->first();
+                if ($dh) {
+                    $dh->quantity += max(1, (int) ($drugItem->quantity ?? 1));
+                    $dh->save();
+                }
+            }
+        } elseif ($sale->ordonnance) {
+            foreach ($sale->ordonnance->prescriptions()->get() as $drugItem) {
+                $dh = DrugHospital::where('drug_id', $drugItem->drug_id)->where('hospital_id', $hospitalId)->first();
+                if ($dh) {
+                    $dh->quantity += max(1, (int) ($drugItem->quantity ?? 1));
+                    $dh->save();
+                }
+            }
         }
     }
 
