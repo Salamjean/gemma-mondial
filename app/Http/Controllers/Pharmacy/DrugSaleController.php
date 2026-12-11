@@ -190,7 +190,7 @@ class DrugSaleController extends Controller
             }
 
             // Remettre les quantités en stock
-            $this->restoreDrugStock($sale, $hospitalId);
+            $restoredQty = $this->restoreDrugStock($sale, $hospitalId);
 
             $sale->status = 'cancelled';
             $sale->save();
@@ -208,15 +208,19 @@ class DrugSaleController extends Controller
                     \App\Services\AuditLogService::log(
                         'ANNULATION_VENTE_PHARMACIE',
                         'PHARMACIE',
-                        "Annulation de la vente pharmacie #{$sale->id} ({$sale->type}) de {$sale->price} FCFA",
-                        ['drug_sale_id' => $sale->id, 'type' => $sale->type, 'price' => $sale->price]
+                        "Annulation de la vente pharmacie #{$sale->id} ({$sale->type}) de {$sale->price} FCFA ({$restoredQty} unité(s) remise(s) en stock)",
+                        ['drug_sale_id' => $sale->id, 'type' => $sale->type, 'price' => $sale->price, 'restored_qty' => $restoredQty]
                     );
                 }
             } catch (\Throwable $e) {
                 // Ignorer si l'audit échoue
             }
 
-            return back()->with('success', 'Vente annulée avec succès. Le stock a été restauré.');
+            $msg = $restoredQty > 0
+                ? "Vente annulée avec succès. {$restoredQty} unité(s) remise(s) en stock."
+                : "Vente annulée avec succès (aucun article lié à remettre en stock sur cette vente).";
+
+            return back()->with('success', $msg);
         } catch (\Throwable $e) {
             return back()->with('error', 'Erreur lors de l\'annulation : ' . $e->getMessage());
         }
@@ -280,20 +284,32 @@ class DrugSaleController extends Controller
     }
 
     /**
-     * Restaure le stock de médicaments lors de l'annulation d'une vente
+     * Restaure le stock de médicaments lors de l'annulation d'une vente et retourne le nombre d'unités restaurées
      */
-    private function restoreDrugStock(DrugSale $sale, $hospitalId): void
+    private function restoreDrugStock(DrugSale $sale, $hospitalId): int
     {
+        $restoredQty = 0;
+
         if ($sale->type === 'direct') {
-            $items = is_array($sale->items) ? $sale->items : [];
+            $rawItems = $sale->items;
+            if (is_string($rawItems)) {
+                $rawItems = json_decode($rawItems, true);
+            }
+            $items = is_array($rawItems) ? $rawItems : [];
             foreach ($items as $item) {
                 $qty = max(1, (int) ($item['quantity'] ?? 1));
-                $dh = !empty($item['drug_hospital_id'])
-                    ? DrugHospital::where('id', $item['drug_hospital_id'])->where('hospital_id', $hospitalId)->first()
-                    : (!empty($item['drug_id']) ? DrugHospital::where('drug_id', $item['drug_id'])->where('hospital_id', $hospitalId)->first() : null);
+                $dh = null;
+                if (!empty($item['drug_hospital_id'])) {
+                    $dh = DrugHospital::find((int) $item['drug_hospital_id']);
+                }
+                if (!$dh && !empty($item['drug_id'])) {
+                    $dh = DrugHospital::where('drug_id', (int) $item['drug_id'])
+                        ->where('hospital_id', $hospitalId)
+                        ->first();
+                }
                 if ($dh) {
-                    $dh->quantity += $qty;
-                    $dh->save();
+                    $dh->increment('quantity', $qty);
+                    $restoredQty += $qty;
                 }
             }
         } elseif ($sale->type === 'hospitalisation' && $sale->hospitalisationDrugRequested) {
@@ -301,29 +317,64 @@ class DrugSaleController extends Controller
             foreach ($protocols as $protocol) {
                 $qty = max(1, (int) ($protocol->quantity ?? 1));
                 $dh = !empty($protocol->drug_hospital_id)
-                    ? DrugHospital::find($protocol->drug_hospital_id)
-                    : (!empty($protocol->drug_id) ? DrugHospital::where('drug_id', $protocol->drug_id)->where('hospital_id', $hospitalId)->first() : null);
+                    ? DrugHospital::find((int) $protocol->drug_hospital_id)
+                    : (!empty($protocol->drug_id) ? DrugHospital::where('drug_id', (int) $protocol->drug_id)->where('hospital_id', $hospitalId)->first() : null);
                 if ($dh) {
-                    $dh->quantity += $qty;
-                    $dh->save();
+                    $dh->increment('quantity', $qty);
+                    $restoredQty += $qty;
                 }
             }
         } elseif ($sale->type === 'care_requested' && $sale->careRequested) {
             foreach ($sale->careRequested->careRequestedDrugs()->get() as $drugItem) {
-                $dh = DrugHospital::where('drug_id', $drugItem->drug_id)->where('hospital_id', $hospitalId)->first();
+                $qty = max(1, (int) ($drugItem->quantity ?? 1));
+                $dh = DrugHospital::where('drug_id', (int) $drugItem->drug_id)->where('hospital_id', $hospitalId)->first();
                 if ($dh) {
-                    $dh->quantity += max(1, (int) ($drugItem->quantity ?? 1));
-                    $dh->save();
+                    $dh->increment('quantity', $qty);
+                    $restoredQty += $qty;
                 }
             }
         } elseif ($sale->ordonnance) {
             foreach ($sale->ordonnance->prescriptions()->get() as $drugItem) {
-                $dh = DrugHospital::where('drug_id', $drugItem->drug_id)->where('hospital_id', $hospitalId)->first();
+                $qty = max(1, (int) ($drugItem->quantity ?? 1));
+                $dh = DrugHospital::where('drug_id', (int) $drugItem->drug_id)->where('hospital_id', $hospitalId)->first();
                 if ($dh) {
-                    $dh->quantity += max(1, (int) ($drugItem->quantity ?? 1));
-                    $dh->save();
+                    $dh->increment('quantity', $qty);
+                    $restoredQty += $qty;
                 }
             }
+        }
+
+        return $restoredQty;
+    }
+
+    /**
+     * S'assure que les colonnes de vente directe (notamment items) existent sur drug_sales
+     */
+    private function ensureDirectSaleColumns(): void
+    {
+        try {
+            if (Schema::hasTable('drug_sales')) {
+                $missing = [
+                    'patient_name' => !Schema::hasColumn('drug_sales', 'patient_name'),
+                    'mode_paiement' => !Schema::hasColumn('drug_sales', 'mode_paiement'),
+                    'items' => !Schema::hasColumn('drug_sales', 'items'),
+                    'is_assure' => !Schema::hasColumn('drug_sales', 'is_assure'),
+                    'price_normal' => !Schema::hasColumn('drug_sales', 'price_normal'),
+                    'assurance_amount' => !Schema::hasColumn('drug_sales', 'assurance_amount'),
+                ];
+                if (in_array(true, $missing, true)) {
+                    Schema::table('drug_sales', function (\Illuminate\Database\Schema\Blueprint $table) use ($missing) {
+                        if ($missing['patient_name']) $table->string('patient_name')->nullable();
+                        if ($missing['mode_paiement']) $table->string('mode_paiement', 50)->nullable();
+                        if ($missing['items']) $table->json('items')->nullable();
+                        if ($missing['is_assure']) $table->boolean('is_assure')->default(false);
+                        if ($missing['price_normal']) $table->integer('price_normal')->nullable();
+                        if ($missing['assurance_amount']) $table->integer('assurance_amount')->default(0);
+                    });
+                }
+            }
+        } catch (\Throwable $e) {
+            // Ignorer si l'utilisateur DB n'a pas le privilège ALTER
         }
     }
 
@@ -519,6 +570,7 @@ class DrugSaleController extends Controller
             $netToPay = max(0, $totalPrice - $assuranceAmount);
 
             // 4. Enregistrer la vente
+            $this->ensureDirectSaleColumns();
             $saleData = [
                 'type' => 'direct',
                 'hospital_id' => $hospitalId,
